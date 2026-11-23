@@ -1,4 +1,4 @@
-package com.example.monapp
+package id.upahku.app
 
 import io.flutter.embedding.android.FlutterActivity
 
