@@ -106,7 +106,7 @@ Jika perintah atau menu berbeda di versimu, ikuti <https://docs.flutter.dev/ai/a
 
 ## 3. Ruang lingkup
 
-### 3.1 Rilis 1 (MVP): empat story Must
+### 3.1 Rilis 1 (MVP): empat story Must + alur akun lokal
 
 | Story | Isi |
 |---|---|
@@ -115,16 +115,22 @@ Jika perintah atau menu berbeda di versimu, ikuti <https://docs.flutter.dev/ai/a
 | US-03 | Pencatat cepat (tiga ketukan, offline) |
 | US-06 | Cek Legalitas lewat kanal resmi OJK |
 
-### 3.2 Rilis 2 (Should) dan Rilis 3 (Could)
+Revisi desain menambahkan akun lokal (Cover, Daftar, Masuk, Profil/Logout), Riwayat/Ubah/Hapus, Tagihan, Peringatan dini, dan Notifikasi. Semua tetap offline dan tanpa server.
 
-| Rilis | Story |
+### 3.2 Rilis lanjutan
+
+| Fitur | Status |
 |---|---|
-| 2 | US-04 Peringatan dini, US-05 Pengingat tagihan, US-07 Kalkulator Biaya Pinjaman, US-09 Perbarui parameter (Remote Config) |
-| 3 | US-08 Panduan hak saat ditagih, ekspor ringkasan PDF |
+| Peringatan dini | Diimplementasikan |
+| Pengingat tagihan | Diimplementasikan (daftar tagihan) |
+| Kalkulator biaya pinjaman | Placeholder |
+| Remote Config | Belum |
+| Panduan hak saat ditagih | Belum |
+| Ekspor ringkasan PDF | Belum |
 
 ### 3.3 Tidak dibuat
 
-Koneksi ke bank atau e-wallet, pengajuan atau penyaluran pinjaman, basis data legalitas pinjol buatan sendiri, **login dan akun**, cadangan cloud, forum, chatbot AI, dan fitur investasi.
+Koneksi ke bank atau e-wallet, pengajuan atau penyaluran pinjaman, basis data legalitas pinjol buatan sendiri, server, cadangan cloud, forum, chatbot AI, dan fitur investasi. Akun bersifat lokal di perangkat.
 
 ---
 
@@ -159,7 +165,7 @@ Semua pasangan teks-latar di atas memenuhi kontras 4.5:1. Jangan menandai status
 | Spasi | kelipatan 4 dan 8 px; margin layar 24 px |
 | Radius | tombol dan input 14, kartu 18, hero 24 |
 | Tombol utama | tinggi 52, penuh lebar |
-| Navigasi bawah | 4 tab (Beranda, Riwayat, Tagihan, Cek Pinjol) dan tombol **+ Catat** di tengah |
+| Navigasi bawah | 4 tab (Beranda, Riwayat, Cek pinjol, Profil) dan tombol **+ Catat** di tengah |
 | Ikon | Material Icons rounded atau outline, tanpa emoji |
 
 ### 4.2 Komponen yang dibuat sekali lalu dipakai ulang
@@ -171,22 +177,29 @@ Semua pasangan teks-latar di atas memenuhi kontras 4.5:1. Jangan menandai status
 ## 5. Peta layar dan rute
 
 ```text
-/splash ──► /onboarding ──► /setup ──► /home
-                │ (lewati)                │
-                └─────────────────────────┤
- /home ─┬─ /home/add         (Catat pengeluaran, bottom sheet atau layar penuh)
-        ├─ /history          (Riwayat)
-        ├─ /bills            (Rilis 2)
-        ├─ /legality         (Cek Legalitas)  ─► /legality/loan-calc (Rilis 2)
-        │                                     └► /legality/rights    (Rilis 3)
-        └─ /settings
+/splash ──► /cover ──► /onboarding ──► /register ──► /setup ──► /home
+             │           (lewati)                          │
+             └─ /login ─────────────────────────────────────┘
+
+/home (shell) ─┬─ /home/add               (Catat pengeluaran)
+               ├─ /history                (Riwayat)
+               │     └─ /history/edit/:id (Ubah pengeluaran)
+               ├─ /bills                  (Tagihan)
+               ├─ /legality               (Cek Legalitas)
+               ├─ /warning                (Peringatan dini)
+               ├─ /notifications          (Notifikasi)
+               ├─ /calculator             (Kalkulator, placeholder)
+               ├─ /settings               (Pengaturan)
+               └─ /profile                (Profil/Logout)
 ```
 
 Aturan pengalihan (`redirect` di `go_router`):
 
-- Setup belum selesai: semua rute kecuali `/splash`, `/onboarding`, `/setup` diarahkan ke `/onboarding`.
-- Setup sudah selesai: `/onboarding` dan `/setup` diarahkan ke `/home`.
+- Belum login: rute selain `/splash`, `/cover`, `/login`, `/register`, `/onboarding` diarahkan ke `/cover`.
+- Setup belum selesai: rute lain diarahkan ke `/onboarding` atau `/setup`.
+- Setup sudah selesai: `/onboarding`, `/setup`, `/cover`, `/login`, `/register` diarahkan ke `/home`.
 - Onboarding hanya tampil sekali (disimpan di SharedPreferences).
+- Akun dan data keuangan disimpan lokal; tidak ada server atau cadangan cloud.
 
 ---
 
@@ -259,16 +272,24 @@ Layar ini **tidak memakai API**. Isinya teks panduan dan tombol.
 - Teks kaki: aplikasi tidak menentukan legal atau ilegal, keputusan ada pada OJK, dan tanggal terakhir panduan diperbarui.
 - Nomor, alamat, dan tanggal pembaruan disimpan sebagai **parameter** dengan nilai bawaan tertanam di kode (nantinya dikelola lewat Remote Config).
 
-### 6.7 Layar Rilis 2 dan 3 (dikerjakan setelah MVP)
+### 6.7 Layar tambahan setelah revisi desain
 
-| Layar | Story | Isi utama |
+| Layar | Rute | Isi utama |
 |---|---|---|
-| Riwayat | US-03 | Daftar pengeluaran per hari, edit dan hapus |
-| Tagihan | US-05 | Daftar tagihan, tambah (nama, nominal, jatuh tempo, ulang bulanan), tandai lunas, penanda terlewat |
-| Peringatan dini | US-04 | Kartu di Beranda berisi tanggal perkiraan uang habis dan tiga saran |
-| Kalkulator Biaya Pinjaman | US-07 | Input pokok, total kembali, tenor; output biaya, persen, setara tahunan, dan berapa hari Uang Aman Harian terpakai |
-| Panduan hak saat ditagih | US-08 | Konten ringkas dengan sumber dan tanggal, tombol ke Kontak OJK 157 |
-| Pengaturan | , | Ubah gaji, tanggal gajian, tabungan; hapus semua data |
+| Cover | `/cover` | Kenalan produk, tombol Mulai, tautan Masuk |
+| Daftar | `/register` | Nama, email, kata sandi, persetujuan privasi |
+| Masuk | `/login` | Email, kata sandi, pesan galat |
+| Riwayat | `/history` | Daftar pengeluaran per hari, pencarian, filter, ubah dan hapus |
+| Ubah pengeluaran | `/history/edit/:id` | Nominal, kategori, catatan, tanggal, jam |
+| Tagihan | `/bills` | Ringkasan, daftar tagihan, tambah, tandai lunas, hapus |
+| Peringatan dini | `/warning` | Estimasi tanggal uang habis, tiga saran, tautan Cek Legalitas |
+| Notifikasi | `/notifications` | Daftar notifikasi baru dan sebelumnya |
+| Profil | `/profile` | Info akun lokal, pengaturan, tentang, logout |
+| Kalkulator | `/calculator` | Placeholder Kalkulator Biaya Pinjaman |
+
+### 6.8 Pengaturan (`/settings`)
+
+Ubah gaji, tanggal gajian, tabungan; hapus semua data.
 
 ---
 
@@ -330,6 +351,7 @@ Pakai hanya jika ada kebutuhan nyata; materi Sesi 6 sendiri mengingatkan agar po
 
 | Data | Tempat | Alasan |
 |---|---|---|
+| Akun pengguna | **Drift (SQLite)** (tabel `Users`) | Akun lokal, tanpa server atau cloud |
 | Pengeluaran, biaya tetap, tagihan | **Drift (SQLite)** | Inti aplikasi adalah penjumlahan per hari, kategori, dan rentang tanggal |
 | Gaji, tanggal gajian, persen tabungan, status onboarding | **SharedPreferences** | Pengaturan kecil |
 | Parameter (UMK, kontak OJK, tanggal pembaruan) | Nilai bawaan di kode, lalu **Firebase Remote Config** (Rilis 2) | Berubah tanpa rilis ulang |
@@ -480,7 +502,7 @@ Uji APK di ponsel asli, ubah ikon dan nama aplikasi, dan pastikan tidak ada izin
 
 - Flutter (Dart), target Android dulu. Arsitektur MVVM dengan Repository, folder per fitur.
 - State: Riverpod (Notifier/AsyncNotifier). Navigasi: go_router. DB: Drift. Pengaturan kecil: SharedPreferences.
-- Tidak ada login, akun, atau cadangan cloud. Data keuangan hanya di perangkat.
+- Tidak ada server atau cadangan cloud. Akun bersifat lokal di perangkat; data keuangan hanya di perangkat.
 - Uang disimpan sebagai integer Rupiah, bukan double. Format lewat core/format/rupiah.dart.
 - Perhitungan keuangan adalah fungsi murni di lib/domain/calculators dan wajib punya unit test. Jangan memakai AI untuk menghitung.
 - Tidak boleh menulis warna, ukuran, atau radius mentah di layar; pakai token di lib/app/theme.
@@ -497,8 +519,8 @@ Uji APK di ponsel asli, ubah ikon dan nama aplikasi, dan pastikan tidak ada izin
 
 **Sebelum menyebut MVP selesai**
 
-- [ ] Splash, Onboarding, Setup, Beranda, Catat, dan Cek Legalitas sesuai desain
-- [ ] Tidak ada login di mana pun
+- [ ] Splash, Cover, Daftar, Masuk, Onboarding, Setup, Beranda, Catat, Riwayat, Ubah, Hapus, Tagihan, Peringatan, Notifikasi, Profil, dan Cek Legalitas sesuai desain
+- [ ] Akun lokal bekerja tanpa server dan data tetap ada setelah logout/masuk ulang
 - [ ] Uang Aman Harian contoh proposal menghasilkan **74.073**
 - [ ] Mencatat pengeluaran bekerja saat mode pesawat
 - [ ] Data tetap ada setelah aplikasi dimatikan
