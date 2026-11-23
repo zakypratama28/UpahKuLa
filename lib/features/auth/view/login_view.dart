@@ -27,7 +27,9 @@ class _LoginViewState extends ConsumerState<LoginView> {
 
   Future<void> _submit() async {
     FocusScope.of(context).unfocus();
-    final ok = await ref.read(authControllerProvider).login(
+    final ok = await ref
+        .read(authControllerProvider)
+        .login(
           email: _emailController.text,
           password: _passwordController.text,
         );
@@ -88,7 +90,7 @@ class _LoginViewState extends ConsumerState<LoginView> {
               if (auth.error != null) ...[
                 const SizedBox(height: 8),
                 Text(
-                  'Contoh pesan galat: email atau kata sandi belum cocok.',
+                  auth.error!,
                   style: AppTextStyles.small.copyWith(color: AppColors.danger),
                 ),
               ],

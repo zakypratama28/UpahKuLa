@@ -15,6 +15,7 @@ class SetupState {
     this.kiriman = 0,
     this.cicilan = 0,
     this.savingsPercent = AppParams.defaultSavingsPercent,
+    this.payPattern = 'monthly',
     this.dailyAmount = 0,
     this.daysRemaining = 0,
     this.savingsAmount = 0,
@@ -30,6 +31,7 @@ class SetupState {
   final int kiriman;
   final int cicilan;
   final int savingsPercent;
+  final String payPattern;
   final int dailyAmount;
   final int daysRemaining;
   final int savingsAmount;
@@ -51,6 +53,7 @@ class SetupState {
     int? kiriman,
     int? cicilan,
     int? savingsPercent,
+    String? payPattern,
     int? dailyAmount,
     int? daysRemaining,
     int? savingsAmount,
@@ -67,6 +70,7 @@ class SetupState {
       kiriman: kiriman ?? this.kiriman,
       cicilan: cicilan ?? this.cicilan,
       savingsPercent: savingsPercent ?? this.savingsPercent,
+      payPattern: payPattern ?? this.payPattern,
       dailyAmount: dailyAmount ?? this.dailyAmount,
       daysRemaining: daysRemaining ?? this.daysRemaining,
       savingsAmount: savingsAmount ?? this.savingsAmount,
@@ -148,6 +152,10 @@ class SetupViewModel extends Notifier<SetupState> {
 
   void updateSavingsPercent(int value) {
     state = _recalculate(state.copyWith(savingsPercent: value));
+  }
+
+  void updatePayPattern(String value) {
+    state = _recalculate(state.copyWith(payPattern: value));
   }
 
   Future<bool> save() async {

@@ -26,9 +26,6 @@ Future<void> main() async {
     ),
   );
   runApp(
-    UncontrolledProviderScope(
-      container: container,
-      child: const UpahKuApp(),
-    ),
+    UncontrolledProviderScope(container: container, child: const UpahKuApp()),
   );
 }

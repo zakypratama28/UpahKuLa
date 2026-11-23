@@ -12,14 +12,19 @@ import '../features/bills/view/bills_view.dart';
 import '../features/auth/view/login_view.dart';
 import '../features/auth/view/register_view.dart';
 import '../features/auth/viewmodel/auth_viewmodel.dart';
+import '../features/calculator/view/calculator_view.dart';
 import '../features/expense/view/add_expense_view.dart';
+import '../features/history/view/edit_expense_view.dart';
 import '../features/history/view/history_view.dart';
 import '../features/home/view/home_view.dart';
 import '../features/legality/view/legality_view.dart';
+import '../features/notifications/view/notifications_view.dart';
 import '../features/onboarding/view/onboarding_view.dart';
+import '../features/profile/view/profile_view.dart';
 import '../features/settings/view/settings_view.dart';
 import '../features/setup/view/setup_view.dart';
 import '../features/splash/view/splash_view.dart';
+import '../features/warning/view/warning_view.dart';
 import 'app_shell.dart';
 
 GoRouter createRouter(SettingsRepository settings, AuthController auth) {
@@ -63,7 +68,10 @@ GoRouter createRouter(SettingsRepository settings, AuthController auth) {
         path: '/onboarding',
         builder: (context, state) => const OnboardingView(),
       ),
-      GoRoute(path: '/register', builder: (context, state) => const RegisterView()),
+      GoRoute(
+        path: '/register',
+        builder: (context, state) => const RegisterView(),
+      ),
       GoRoute(path: '/login', builder: (context, state) => const LoginView()),
       GoRoute(path: '/setup', builder: (context, state) => const SetupView()),
       StatefulShellRoute.indexedStack(
@@ -90,8 +98,8 @@ GoRouter createRouter(SettingsRepository settings, AuthController auth) {
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: '/bills',
-                builder: (context, state) => const BillsView(),
+                path: '/profile',
+                builder: (context, state) => const ProfileView(),
               ),
             ],
           ),
@@ -100,6 +108,25 @@ GoRouter createRouter(SettingsRepository settings, AuthController auth) {
       GoRoute(
         path: '/home/add',
         builder: (context, state) => const AddExpenseView(),
+      ),
+      GoRoute(
+        path: '/history/edit/:id',
+        builder: (context, state) => EditExpenseView(
+          id: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
+        ),
+      ),
+      GoRoute(path: '/bills', builder: (context, state) => const BillsView()),
+      GoRoute(
+        path: '/warning',
+        builder: (context, state) => const WarningView(),
+      ),
+      GoRoute(
+        path: '/notifications',
+        builder: (context, state) => const NotificationsView(),
+      ),
+      GoRoute(
+        path: '/calculator',
+        builder: (context, state) => const CalculatorView(),
       ),
       GoRoute(
         path: '/legality',

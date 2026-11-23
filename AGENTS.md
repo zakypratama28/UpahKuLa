@@ -2,7 +2,7 @@
 
 - Flutter (Dart), target Android dulu. Arsitektur MVVM dengan Repository, folder per fitur.
 - State: Riverpod (Notifier/AsyncNotifier). Navigasi: go_router. DB: Drift. Pengaturan kecil: SharedPreferences.
-- Tidak ada login, akun, atau cadangan cloud. Data keuangan hanya di perangkat.
+- Tidak ada server atau cadangan cloud. Akun bersifat lokal di perangkat; data keuangan hanya di perangkat.
 - Uang disimpan sebagai integer Rupiah, bukan double. Format lewat core/format/rupiah.dart.
 - Perhitungan keuangan adalah fungsi murni di lib/domain/calculators dan wajib punya unit test. Jangan memakai AI untuk menghitung.
 - Tidak boleh menulis warna, ukuran, atau radius mentah di layar; pakai token di lib/app/theme.

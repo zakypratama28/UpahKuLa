@@ -28,6 +28,20 @@ abstract final class AppTextStyles {
     height: 1.4,
     color: AppColors.onPrimary,
   );
+  static const heroWarning = TextStyle(
+    fontSize: 12,
+    fontWeight: FontWeight.w500,
+    height: 1.35,
+    color: AppColors.onPrimary,
+  );
+  static const heroWarningLink = TextStyle(
+    fontSize: 12,
+    fontWeight: FontWeight.w700,
+    height: 1.3,
+    color: AppColors.onPrimary,
+    decoration: TextDecoration.underline,
+    decorationColor: AppColors.onPrimary,
+  );
   static const splashFootnote = TextStyle(
     fontSize: 13,
     fontWeight: FontWeight.w500,

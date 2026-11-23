@@ -27,3 +27,17 @@ String formatRentangSiklus(DateTime mulai, DateTime selesai) {
 String formatTanggalSingkat(DateTime tanggal) {
   return '${tanggal.day} ${namaBulanSingkat(tanggal.month)} ${tanggal.year}';
 }
+
+String formatTanggalBulan(DateTime tanggal) {
+  return '${tanggal.day} ${namaBulanSingkat(tanggal.month)}';
+}
+
+String formatJam(DateTime waktu) {
+  final jam = waktu.hour.toString().padLeft(2, '0');
+  final menit = waktu.minute.toString().padLeft(2, '0');
+  return '$jam.$menit';
+}
+
+String formatTanggalJam(DateTime waktu) {
+  return '${waktu.day} ${namaBulanSingkat(waktu.month)}, ${formatJam(waktu)}';
+}

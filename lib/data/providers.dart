@@ -3,11 +3,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/date/calendar.dart';
 import '../domain/calculators/pay_cycle.dart';
+import '../domain/models/bill.dart';
 import '../domain/models/expense.dart';
 import '../domain/models/fixed_cost.dart';
 import '../domain/models/pay_profile.dart';
 import 'db/app_database.dart';
 import 'repositories/auth_repository.dart';
+import 'repositories/bill_repository.dart';
 import 'repositories/expense_repository.dart';
 import 'repositories/local_auth_repository.dart';
 import 'repositories/settings_repository.dart';
@@ -40,6 +42,18 @@ final authRepositoryProvider = Provider<AuthRepository>((ref) {
 
 final expenseRepositoryProvider = Provider<ExpenseRepository>((ref) {
   return DriftExpenseRepository(ref.watch(appDatabaseProvider));
+});
+
+final billRepositoryProvider = Provider<BillRepository>((ref) {
+  return DriftBillRepository(ref.watch(appDatabaseProvider));
+});
+
+final allExpensesProvider = StreamProvider<List<Expense>>((ref) {
+  return ref.watch(expenseRepositoryProvider).watchAllExpenses();
+});
+
+final billsProvider = StreamProvider<List<Bill>>((ref) {
+  return ref.watch(billRepositoryProvider).watchAll();
 });
 
 final payProfileProvider = Provider<PayProfile?>((ref) {

@@ -10,15 +10,15 @@ class AppBottomNav extends StatelessWidget {
     required this.currentIndex,
     required this.onHome,
     required this.onHistory,
-    required this.onBills,
     required this.onLegality,
+    required this.onProfile,
   });
 
   final int currentIndex;
   final VoidCallback onHome;
   final VoidCallback onHistory;
-  final VoidCallback onBills;
   final VoidCallback onLegality;
+  final VoidCallback onProfile;
 
   @override
   Widget build(BuildContext context) {
@@ -54,18 +54,18 @@ class AppBottomNav extends StatelessWidget {
                 const SizedBox(width: AppSizes.addButton),
                 Expanded(
                   child: _NavItem(
-                    label: 'Tagihan',
-                    icon: Icons.calendar_month_rounded,
-                    selected: currentIndex == 2,
-                    onTap: onBills,
+                    label: 'Cek pinjol',
+                    icon: Icons.verified_user_rounded,
+                    selected: false,
+                    onTap: onLegality,
                   ),
                 ),
                 Expanded(
                   child: _NavItem(
-                    label: 'Cek Pinjol',
-                    icon: Icons.verified_user_rounded,
-                    selected: false,
-                    onTap: onLegality,
+                    label: 'Profil',
+                    icon: Icons.person_rounded,
+                    selected: currentIndex == 2,
+                    onTap: onProfile,
                   ),
                 ),
               ],

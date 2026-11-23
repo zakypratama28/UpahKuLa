@@ -7,11 +7,10 @@ import 'package:go_router/go_router.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_sizes.dart';
 import '../../../app/theme/app_text.dart';
+import '../../../core/format/rupiah.dart';
 import '../../../core/params/expense_categories.dart';
 import '../../../core/widgets/category_chip.dart';
-import '../../../core/widgets/money_input.dart';
 import '../../../core/widgets/primary_button.dart';
-import '../../../core/widgets/safe_amount_cards.dart';
 import '../../home/viewmodel/home_viewmodel.dart';
 import '../viewmodel/add_expense_viewmodel.dart';
 
@@ -52,6 +51,26 @@ class _AddExpenseViewState extends ConsumerState<AddExpenseView> {
     }
   }
 
+  void _appendDigits(String digits) {
+    final current = parseRupiah(_amountController.text);
+    final next = int.tryParse('$current$digits') ?? current;
+    _setAmount(next);
+  }
+
+  void _backspace() {
+    final current = parseRupiah(_amountController.text);
+    final next = current ~/ 10;
+    _setAmount(next);
+  }
+
+  void _setAmount(int value) {
+    _amountController.text = value == 0 ? '' : formatRupiahInput(value);
+    _amountController.selection = TextSelection.collapsed(
+      offset: _amountController.text.length,
+    );
+    ref.read(addExpenseViewModelProvider.notifier).updateAmount(value);
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(addExpenseViewModelProvider);
@@ -66,80 +85,116 @@ class _AddExpenseViewState extends ConsumerState<AddExpenseView> {
           children: [
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.all(AppSpacing.screen),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.lg,
+                  AppSpacing.sm,
+                  AppSpacing.lg,
+                  AppSpacing.sm,
+                ),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       children: [
                         IconButton(
                           onPressed: _close,
-                          tooltip: 'Kembali',
+                          tooltip: 'Tutup',
+                          icon: const Icon(Icons.close_rounded),
                           padding: EdgeInsets.zero,
                           constraints: const BoxConstraints(
                             minWidth: AppSizes.tapTarget,
                             minHeight: AppSizes.tapTarget,
                           ),
-                          icon: const Icon(Icons.arrow_back_ios_new_rounded),
                         ),
-                        const SizedBox(width: AppSpacing.xxs),
                         Expanded(
                           child: Text(
-                            'Tiga ketukan: nominal, kategori, simpan',
-                            style: AppTextStyles.label,
+                            'Catat pengeluaran',
+                            textAlign: TextAlign.center,
+                            style: AppTextStyles.sectionTitle,
                           ),
                         ),
+                        const SizedBox(width: AppSizes.tapTarget),
                       ],
                     ),
-                    const SizedBox(height: AppSpacing.sm),
-                    Text('Catat pengeluaran', style: AppTextStyles.screenTitle),
-                    const SizedBox(height: AppSpacing.lg),
-                    MoneyInput(
-                      controller: _amountController,
-                      label: 'Nominal',
-                      large: true,
-                      autofocus: true,
-                      onChanged: (value) {
-                        ref
-                            .read(addExpenseViewModelProvider.notifier)
-                            .updateAmount(value);
-                      },
+                    const SizedBox(height: AppSpacing.xs),
+                    Text('Nominal', style: AppTextStyles.cardCaption),
+                    const SizedBox(height: AppSpacing.xxs),
+                    Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 300),
+                        child: TextField(
+                          controller: _amountController,
+                          autofocus: true,
+                          keyboardType: TextInputType.number,
+                          textAlign: TextAlign.center,
+                          style: AppTextStyles.heroAmount.copyWith(
+                            color: AppColors.text,
+                          ),
+                          inputFormatters: const [RupiahInputFormatter()],
+                          onChanged: (value) {
+                            ref
+                                .read(addExpenseViewModelProvider.notifier)
+                                .updateAmount(parseRupiah(value));
+                          },
+                          decoration: const InputDecoration(
+                            hintText: '0',
+                            prefixText: 'Rp ',
+                            prefixStyle: TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.textMuted,
+                            ),
+                            border: InputBorder.none,
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
+                            contentPadding: EdgeInsets.zero,
+                          ),
+                        ),
+                      ),
+                    ),
+                    Text(
+                      'Sisa uang aman hari ini setelah ini: '
+                      '${formatRupiah(remainingAfter)}',
+                      textAlign: TextAlign.center,
+                      style: AppTextStyles.link.copyWith(
+                        color: AppColors.primaryDark,
+                      ),
                     ),
                     const SizedBox(height: AppSpacing.md),
-                    SoftSafeAmountCard(
-                      label: 'Uang aman hari ini setelah dicatat',
-                      amount: remainingAfter,
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text('Kategori', style: AppTextStyles.label),
                     ),
-                    const SizedBox(height: AppSpacing.lg),
-                    Text('Kategori', style: AppTextStyles.label),
                     const SizedBox(height: AppSpacing.xs),
-                    Wrap(
-                      spacing: AppSpacing.xs,
-                      runSpacing: AppSpacing.xs,
-                      children: ExpenseCategories.all
-                          .map((category) {
-                            return CategoryChip(
-                              label: category,
-                              selected: state.category == category,
-                              onTap: () {
-                                FocusScope.of(context).unfocus();
-                                ref
-                                    .read(addExpenseViewModelProvider.notifier)
-                                    .selectCategory(category);
-                              },
-                            );
-                          })
-                          .toList(growable: false),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Wrap(
+                        spacing: AppSpacing.xs,
+                        runSpacing: AppSpacing.xs,
+                        children: ExpenseCategories.all
+                            .map((category) {
+                              return CategoryChip(
+                                label: category,
+                                selected: state.category == category,
+                                onTap: () {
+                                  FocusScope.of(context).unfocus();
+                                  ref
+                                      .read(
+                                        addExpenseViewModelProvider.notifier,
+                                      )
+                                      .selectCategory(category);
+                                },
+                              );
+                            })
+                            .toList(growable: false),
+                      ),
                     ),
-                    const SizedBox(height: AppSpacing.lg),
-                    Text('Catatan (opsional)', style: AppTextStyles.label),
-                    const SizedBox(height: AppSpacing.xs),
+                    const SizedBox(height: AppSpacing.sm),
                     TextField(
                       controller: _noteController,
                       textCapitalization: TextCapitalization.sentences,
                       textInputAction: TextInputAction.done,
                       minLines: 1,
-                      maxLines: 3,
+                      maxLines: 1,
                       style: AppTextStyles.input,
                       onChanged: (value) {
                         ref
@@ -147,11 +202,12 @@ class _AddExpenseViewState extends ConsumerState<AddExpenseView> {
                             .updateNote(value);
                       },
                       decoration: const InputDecoration(
-                        hintText: 'Makan siang di kantin',
+                        hintText: 'Catatan (opsional)',
+                        isDense: true,
                       ),
                     ),
                     if (state.error != null) ...[
-                      const SizedBox(height: AppSpacing.sm),
+                      const SizedBox(height: AppSpacing.xs),
                       Text(
                         state.error!,
                         style: AppTextStyles.small.copyWith(
@@ -159,17 +215,22 @@ class _AddExpenseViewState extends ConsumerState<AddExpenseView> {
                         ),
                       ),
                     ],
-                    const SizedBox(height: AppSpacing.xxl),
+                    const SizedBox(height: AppSpacing.xs),
+                    _Keypad(onDigit: _appendDigits, onBackspace: _backspace),
                   ],
                 ),
               ),
             ),
-            Padding(
+            Container(
               padding: const EdgeInsets.fromLTRB(
-                AppSpacing.screen,
-                0,
-                AppSpacing.screen,
-                AppSpacing.xxl,
+                AppSpacing.lg,
+                AppSpacing.xs,
+                AppSpacing.lg,
+                AppSpacing.lg,
+              ),
+              decoration: const BoxDecoration(
+                color: AppColors.surface,
+                border: Border(top: BorderSide(color: AppColors.border)),
               ),
               child: PrimaryButton(
                 label: 'Simpan',
@@ -180,6 +241,69 @@ class _AddExpenseViewState extends ConsumerState<AddExpenseView> {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _Keypad extends StatelessWidget {
+  const _Keypad({required this.onDigit, required this.onBackspace});
+
+  final ValueChanged<String> onDigit;
+  final VoidCallback onBackspace;
+
+  static const _rows = <List<String>>[
+    ['1', '2', '3'],
+    ['4', '5', '6'],
+    ['7', '8', '9'],
+    ['000', '0', '⌫'],
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: _rows
+          .map((row) {
+            return Row(
+              children: row
+                  .map((label) {
+                    final isBackspace = label == '⌫';
+                    return Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.all(2),
+                        child: SizedBox(
+                          height: 44,
+                          child: TextButton(
+                            onPressed: isBackspace
+                                ? onBackspace
+                                : () => onDigit(label),
+                            style: TextButton.styleFrom(
+                              foregroundColor: AppColors.text,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(
+                                  AppRadii.button,
+                                ),
+                              ),
+                            ),
+                            child: isBackspace
+                                ? const Icon(
+                                    Icons.backspace_outlined,
+                                    size: AppSizes.icon,
+                                  )
+                                : Text(
+                                    label,
+                                    style: AppTextStyles.amount.copyWith(
+                                      fontSize: 18,
+                                    ),
+                                  ),
+                          ),
+                        ),
+                      ),
+                    );
+                  })
+                  .toList(growable: false),
+            );
+          })
+          .toList(growable: false),
     );
   }
 }

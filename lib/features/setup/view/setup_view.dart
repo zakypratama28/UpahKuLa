@@ -8,12 +8,9 @@ import '../../../app/theme/app_sizes.dart';
 import '../../../app/theme/app_text.dart';
 import '../../../core/format/rupiah.dart';
 import '../../../core/params/app_params.dart';
-import '../../../core/widgets/app_card.dart';
-import '../../../core/widgets/category_chip.dart';
 import '../../../core/widgets/info_banner.dart';
 import '../../../core/widgets/money_input.dart';
 import '../../../core/widgets/primary_button.dart';
-import '../../../core/widgets/safe_amount_cards.dart';
 import '../viewmodel/setup_viewmodel.dart';
 
 class SetupView extends ConsumerStatefulWidget {
@@ -65,36 +62,60 @@ class _SetupViewState extends ConsumerState<SetupView> {
       body: SafeArea(
         child: Column(
           children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.screen,
+                AppSpacing.lg,
+                AppSpacing.screen,
+                AppSpacing.xs,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Expanded(child: _ProgressSegment(active: true)),
+                      const SizedBox(width: 6),
+                      const Expanded(child: _ProgressSegment(active: true)),
+                      const SizedBox(width: 6),
+                      const Expanded(child: _ProgressSegment(active: false)),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(
+                    'Setup 1 menit',
+                    style: AppTextStyles.label.copyWith(
+                      color: AppColors.primaryDark,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    'Atur siklus gajianmu',
+                    style: AppTextStyles.screenTitle,
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    'Biaya tetap boleh diisi nanti. Gaji dan tanggal gajian '
+                    'sudah cukup untuk mulai.',
+                    style: AppTextStyles.body.copyWith(
+                      color: AppColors.textMuted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.all(AppSpacing.screen),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.screen,
+                  AppSpacing.sm,
+                  AppSpacing.screen,
+                  AppSpacing.lg,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        IconButton(
-                          onPressed: () => context.go('/onboarding'),
-                          tooltip: 'Kembali',
-                          padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints(
-                            minWidth: AppSizes.tapTarget,
-                            minHeight: AppSizes.tapTarget,
-                          ),
-                          icon: const Icon(Icons.arrow_back_ios_new_rounded),
-                        ),
-                        const SizedBox(width: AppSpacing.xxs),
-                        Text('Sekitar 1 menit', style: AppTextStyles.label),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    Text('Atur gajianmu', style: AppTextStyles.screenTitle),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      'Cukup dua isian. Biaya tetap boleh diisi nanti.',
-                      style: AppTextStyles.body,
-                    ),
-                    const SizedBox(height: AppSpacing.xl),
                     MoneyInput(
                       controller: _salaryController,
                       label: 'Gaji bersih per bulan',
@@ -104,6 +125,15 @@ class _SetupViewState extends ConsumerState<SetupView> {
                             .read(setupViewModelProvider.notifier)
                             .updateSalary(value);
                       },
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    Text('Pola gajian', style: AppTextStyles.label),
+                    const SizedBox(height: AppSpacing.xs),
+                    _PatternSelector(
+                      value: state.payPattern,
+                      onChanged: (value) => ref
+                          .read(setupViewModelProvider.notifier)
+                          .updatePayPattern(value),
                     ),
                     const SizedBox(height: AppSpacing.md),
                     TextField(
@@ -121,8 +151,8 @@ class _SetupViewState extends ConsumerState<SetupView> {
                             .updatePayday(int.tryParse(value) ?? 0);
                       },
                       decoration: InputDecoration(
-                        labelText: 'Tanggal gajian tiap bulan',
-                        hintText: 'Tanggal 25',
+                        labelText: 'Tanggal gajian',
+                        hintText: 'Tanggal 28 setiap bulan',
                         suffixText: 'dari 31',
                         helperText:
                             'Tanggal 29-31 mengikuti hari terakhir bulan.',
@@ -131,72 +161,65 @@ class _SetupViewState extends ConsumerState<SetupView> {
                       ),
                     ),
                     const SizedBox(height: AppSpacing.lg),
-                    Text('Biaya tetap (opsional)', style: AppTextStyles.label),
-                    const SizedBox(height: AppSpacing.xs),
-                    AppCard(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.md,
-                      ),
-                      child: Column(
+                    Text.rich(
+                      TextSpan(
+                        text: 'Biaya tetap bulanan ',
+                        style: AppTextStyles.label,
                         children: [
-                          _FixedCostRow(
+                          TextSpan(
+                            text: '(opsional)',
+                            style: AppTextStyles.label.copyWith(
+                              color: AppColors.textMuted,
+                              fontWeight: FontWeight.w400,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: _FixedCostField(
                             label: 'Kos',
                             controller: _kosController,
                             onChanged: (value) => ref
                                 .read(setupViewModelProvider.notifier)
                                 .updateKos(value),
                           ),
-                          const Divider(),
-                          _FixedCostRow(
-                            label: 'Kiriman keluarga',
+                        ),
+                        const SizedBox(width: AppSpacing.xs),
+                        Expanded(
+                          child: _FixedCostField(
+                            label: 'Kirim keluarga',
                             controller: _kirimanController,
                             onChanged: (value) => ref
                                 .read(setupViewModelProvider.notifier)
                                 .updateKiriman(value),
                           ),
-                          const Divider(),
-                          _FixedCostRow(
+                        ),
+                        const SizedBox(width: AppSpacing.xs),
+                        Expanded(
+                          child: _FixedCostField(
                             label: 'Cicilan',
                             controller: _cicilanController,
                             onChanged: (value) => ref
                                 .read(setupViewModelProvider.notifier)
                                 .updateCicilan(value),
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: AppSpacing.lg),
                     Text('Tabungan dari gaji', style: AppTextStyles.label),
                     const SizedBox(height: AppSpacing.xs),
-                    Wrap(
-                      spacing: AppSpacing.xs,
-                      runSpacing: AppSpacing.xs,
-                      children: AppParams.savingsOptions
-                          .map((percent) {
-                            return CategoryChip(
-                              label: '$percent%',
-                              selected: state.savingsPercent == percent,
-                              onTap: () => ref
-                                  .read(setupViewModelProvider.notifier)
-                                  .updateSavingsPercent(percent),
-                            );
-                          })
-                          .toList(growable: false),
+                    _SavingsSelector(
+                      value: state.savingsPercent,
+                      onChanged: (value) => ref
+                          .read(setupViewModelProvider.notifier)
+                          .updateSavingsPercent(value),
                     ),
-                    const SizedBox(height: AppSpacing.lg),
-                    SoftSafeAmountCard(
-                      label: 'Uang Aman Harian',
-                      amount: state.dailyAmount,
-                      footnote: 'Setelah biaya tetap dan tabungan',
-                      amountStyle: AppTextStyles.previewAmountLarge,
-                    ),
-                    if (state.daysRemaining > 0) ...[
-                      const SizedBox(height: AppSpacing.xs),
-                      Text(
-                        'Dihitung untuk ${state.daysRemaining} hari sampai gajian.',
-                        style: AppTextStyles.small,
-                      ),
-                    ],
                     if (state.isOverCommitted) ...[
                       const SizedBox(height: AppSpacing.sm),
                       const InfoBanner(
@@ -216,22 +239,64 @@ class _SetupViewState extends ConsumerState<SetupView> {
                         ),
                       ),
                     ],
-                    const SizedBox(height: AppSpacing.xxl),
                   ],
                 ),
               ),
             ),
-            Padding(
+            Container(
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.screen,
-                0,
+                AppSpacing.sm,
                 AppSpacing.screen,
-                AppSpacing.xxl,
+                AppSpacing.xl,
               ),
-              child: PrimaryButton(
-                label: 'Mulai',
-                isLoading: state.isSaving,
-                onPressed: state.canSubmit ? _save : null,
+              decoration: const BoxDecoration(
+                color: AppColors.surface,
+                border: Border(top: BorderSide(color: AppColors.border)),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Uang aman per hari',
+                              style: AppTextStyles.cardCaption,
+                            ),
+                            if (state.daysRemaining > 0)
+                              Text(
+                                'Dihitung untuk ${state.daysRemaining} hari '
+                                'sampai gajian.',
+                                style: AppTextStyles.small,
+                              ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerRight,
+                          child: Text(
+                            formatRupiah(state.dailyAmount),
+                            style: AppTextStyles.previewAmountLarge,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  PrimaryButton(
+                    label: 'Mulai',
+                    isLoading: state.isSaving,
+                    onPressed: state.canSubmit ? _save : null,
+                  ),
+                ],
               ),
             ),
           ],
@@ -241,8 +306,151 @@ class _SetupViewState extends ConsumerState<SetupView> {
   }
 }
 
-class _FixedCostRow extends StatelessWidget {
-  const _FixedCostRow({
+class _ProgressSegment extends StatelessWidget {
+  const _ProgressSegment({required this.active});
+
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 4,
+      decoration: BoxDecoration(
+        color: active ? AppColors.primary : AppColors.borderStrong,
+        borderRadius: BorderRadius.circular(AppRadii.pill),
+      ),
+    );
+  }
+}
+
+class _PatternSelector extends StatelessWidget {
+  const _PatternSelector({required this.value, required this.onChanged});
+
+  final String value;
+  final ValueChanged<String> onChanged;
+
+  static const _options = <(String, String)>[
+    ('monthly', 'Sekali sebulan'),
+    ('twice', 'Dua kali'),
+    ('weekly', 'Mingguan'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: AppColors.border,
+        borderRadius: BorderRadius.circular(AppRadii.button),
+      ),
+      child: Row(
+        children: _options
+            .map((option) {
+              final selected = value == option.$1;
+              return Expanded(
+                child: InkWell(
+                  onTap: () => onChanged(option.$1),
+                  borderRadius: BorderRadius.circular(AppRadii.chip),
+                  child: Container(
+                    height: 44,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: selected
+                          ? AppColors.surface
+                          : AppColors.transparent,
+                      borderRadius: BorderRadius.circular(AppRadii.chip),
+                      boxShadow: selected
+                          ? [
+                              BoxShadow(
+                                color: AppColors.text.withValues(alpha: 0.08),
+                                blurRadius: 4,
+                                offset: const Offset(0, 1),
+                              ),
+                            ]
+                          : null,
+                    ),
+                    child: Text(
+                      option.$2,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.label.copyWith(
+                        color: selected
+                            ? AppColors.primaryDark
+                            : AppColors.textMuted,
+                        fontWeight: selected
+                            ? FontWeight.w600
+                            : FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            })
+            .toList(growable: false),
+      ),
+    );
+  }
+}
+
+class _SavingsSelector extends StatelessWidget {
+  const _SavingsSelector({required this.value, required this.onChanged});
+
+  final int value;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: AppParams.savingsOptions
+          .map((percent) {
+            final selected = percent == value;
+            return Expanded(
+              child: Padding(
+                padding: EdgeInsets.only(
+                  right: percent == AppParams.savingsOptions.last
+                      ? 0
+                      : AppSpacing.xs,
+                ),
+                child: InkWell(
+                  onTap: () => onChanged(percent),
+                  borderRadius: BorderRadius.circular(AppRadii.button),
+                  child: Container(
+                    height: 44,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: selected
+                          ? AppColors.primarySoft
+                          : AppColors.surface,
+                      borderRadius: BorderRadius.circular(AppRadii.button),
+                      border: Border.all(
+                        color: selected
+                            ? AppColors.primary
+                            : AppColors.borderStrong,
+                      ),
+                    ),
+                    child: Text(
+                      '$percent%',
+                      style: AppTextStyles.label.copyWith(
+                        color: selected
+                            ? AppColors.primaryDark
+                            : AppColors.text,
+                        fontWeight: selected
+                            ? FontWeight.w600
+                            : FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            );
+          })
+          .toList(growable: false),
+    );
+  }
+}
+
+class _FixedCostField extends StatelessWidget {
+  const _FixedCostField({
     required this.label,
     required this.controller,
     required this.onChanged,
@@ -254,25 +462,25 @@ class _FixedCostRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(child: Text(label, style: AppTextStyles.bodyStrong)),
-        Expanded(
-          child: TextField(
-            controller: controller,
-            keyboardType: TextInputType.number,
-            textAlign: TextAlign.right,
-            style: AppTextStyles.amount,
-            inputFormatters: const [RupiahInputFormatter()],
-            onChanged: (value) => onChanged(parseRupiah(value)),
-            decoration: const InputDecoration(
-              hintText: 'Rp0',
-              prefixText: 'Rp ',
-              filled: false,
-              border: InputBorder.none,
-              enabledBorder: InputBorder.none,
-              focusedBorder: InputBorder.none,
-              contentPadding: EdgeInsets.symmetric(vertical: AppSpacing.sm),
+        Text(label, style: AppTextStyles.cardCaption),
+        const SizedBox(height: 6),
+        TextField(
+          controller: controller,
+          keyboardType: TextInputType.number,
+          textAlign: TextAlign.right,
+          style: AppTextStyles.amount,
+          inputFormatters: const [RupiahInputFormatter()],
+          onChanged: (value) => onChanged(parseRupiah(value)),
+          decoration: const InputDecoration(
+            hintText: 'Rp0',
+            prefixText: 'Rp ',
+            isDense: true,
+            contentPadding: EdgeInsets.symmetric(
+              horizontal: AppSpacing.sm,
+              vertical: AppSpacing.sm,
             ),
           ),
         ),

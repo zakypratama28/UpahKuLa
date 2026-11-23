@@ -36,11 +36,9 @@ class AuthController extends ChangeNotifier {
     _error = null;
     notifyListeners();
     try {
-      _user = await _ref.read(authRepositoryProvider).register(
-            name: name,
-            email: email,
-            password: password,
-          );
+      _user = await _ref
+          .read(authRepositoryProvider)
+          .register(name: name, email: email, password: password);
       _loading = false;
       notifyListeners();
       return true;
@@ -52,18 +50,14 @@ class AuthController extends ChangeNotifier {
     }
   }
 
-  Future<bool> login({
-    required String email,
-    required String password,
-  }) async {
+  Future<bool> login({required String email, required String password}) async {
     _loading = true;
     _error = null;
     notifyListeners();
     try {
-      _user = await _ref.read(authRepositoryProvider).login(
-            email: email,
-            password: password,
-          );
+      _user = await _ref
+          .read(authRepositoryProvider)
+          .login(email: email, password: password);
       _loading = false;
       notifyListeners();
       return true;
@@ -87,5 +81,6 @@ class AuthController extends ChangeNotifier {
   }
 }
 
-final authControllerProvider =
-    ChangeNotifierProvider<AuthController>((ref) => AuthController(ref));
+final authControllerProvider = ChangeNotifierProvider<AuthController>(
+  (ref) => AuthController(ref),
+);

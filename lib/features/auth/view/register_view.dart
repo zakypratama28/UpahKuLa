@@ -31,13 +31,25 @@ class _RegisterViewState extends ConsumerState<RegisterView> {
 
   Future<void> _submit() async {
     FocusScope.of(context).unfocus();
+    if (_nameController.text.trim().isEmpty ||
+        _emailController.text.trim().isEmpty ||
+        _passwordController.text.length < 6) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Isi nama, email, dan kata sandi minimal 6 karakter.'),
+        ),
+      );
+      return;
+    }
     if (!_consent) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Centang persetujuan untuk melanjutkan.')),
       );
       return;
     }
-    final ok = await ref.read(authControllerProvider).register(
+    final ok = await ref
+        .read(authControllerProvider)
+        .register(
           name: _nameController.text,
           email: _emailController.text,
           password: _passwordController.text,

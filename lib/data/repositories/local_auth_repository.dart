@@ -10,10 +10,7 @@ import '../../domain/models/user.dart';
 import 'auth_repository.dart';
 
 class LocalAuthRepository implements AuthRepository {
-  LocalAuthRepository({
-    required this.database,
-    required this.preferences,
-  });
+  LocalAuthRepository({required this.database, required this.preferences});
 
   final AppDatabase database;
   final SharedPreferences preferences;
@@ -59,10 +56,7 @@ class LocalAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<User> login({
-    required String email,
-    required String password,
-  }) async {
+  Future<User> login({required String email, required String password}) async {
     final normalizedEmail = email.trim().toLowerCase();
     final row = await database.findUserByEmail(normalizedEmail);
     if (row == null) {

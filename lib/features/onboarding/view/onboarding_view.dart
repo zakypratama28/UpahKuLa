@@ -31,7 +31,7 @@ class _OnboardingViewState extends ConsumerState<OnboardingView> {
   Future<void> _finish() async {
     await ref.read(settingsRepositoryProvider).setOnboardingDone(true);
     if (!mounted) return;
-    context.go('/setup');
+    context.go('/register');
   }
 
   void _next() {

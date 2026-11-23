@@ -16,13 +16,32 @@ class AppDatabase extends _$AppDatabase {
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-        onCreate: (migrator) => migrator.createAll(),
-        onUpgrade: (migrator, from, to) async {
-          if (from < 2) {
-            await migrator.createTable(users);
-          }
-        },
-      );
+    onCreate: (migrator) => migrator.createAll(),
+    onUpgrade: (migrator, from, to) async {
+      if (from < 2) {
+        await migrator.createTable(users);
+      }
+    },
+  );
+
+  Stream<List<ExpenseRow>> watchAllExpenses() {
+    final query = select(expenses)
+      ..orderBy([
+        (row) => OrderingTerm.desc(row.tanggal),
+        (row) => OrderingTerm.desc(row.dibuatPada),
+      ]);
+    return query.watch();
+  }
+
+  Future<ExpenseRow?> getExpenseById(int id) {
+    return (select(
+      expenses,
+    )..where((row) => row.id.equals(id))).getSingleOrNull();
+  }
+
+  Future<void> updateExpense(int id, ExpensesCompanion expense) {
+    return (update(expenses)..where((row) => row.id.equals(id))).write(expense);
+  }
 
   Stream<List<ExpenseRow>> watchExpensesForDateKey(int key) {
     final query = select(expenses)
@@ -53,6 +72,32 @@ class AppDatabase extends _$AppDatabase {
     return (delete(expenses)..where((row) => row.id.equals(id))).go();
   }
 
+  Stream<List<BillRow>> watchAllBills() {
+    final query = select(bills)
+      ..orderBy([
+        (row) => OrderingTerm.asc(row.lunas),
+        (row) => OrderingTerm.asc(row.jatuhTempo),
+      ]);
+    return query.watch();
+  }
+
+  Future<int> insertBill(BillsCompanion bill) {
+    return into(bills).insert(bill);
+  }
+
+  Future<void> markBillPaid(int id, int paidDateKey) {
+    return (update(bills)..where((row) => row.id.equals(id))).write(
+      BillsCompanion(
+        lunas: const Value(true),
+        tanggalLunas: Value(paidDateKey),
+      ),
+    );
+  }
+
+  Future<void> deleteBillById(int id) {
+    return (delete(bills)..where((row) => row.id.equals(id))).go();
+  }
+
   Stream<List<FixedCostRow>> watchFixedCosts() {
     final query = select(fixedCosts)
       ..orderBy([(row) => OrderingTerm.asc(row.id)]);
@@ -60,13 +105,13 @@ class AppDatabase extends _$AppDatabase {
   }
 
   Future<UserRow?> findUserByEmail(String email) {
-    return (select(users)..where((row) => row.email.equals(email)))
-        .getSingleOrNull();
+    return (select(
+      users,
+    )..where((row) => row.email.equals(email))).getSingleOrNull();
   }
 
   Future<UserRow?> findUserById(int id) {
-    return (select(users)..where((row) => row.id.equals(id)))
-        .getSingleOrNull();
+    return (select(users)..where((row) => row.id.equals(id))).getSingleOrNull();
   }
 
   Future<int> insertUser(UsersCompanion user) {

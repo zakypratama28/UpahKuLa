@@ -1,6 +1,8 @@
 import 'package:upahku/data/repositories/auth_repository.dart';
+import 'package:upahku/data/repositories/bill_repository.dart';
 import 'package:upahku/data/repositories/expense_repository.dart';
 import 'package:upahku/data/repositories/settings_repository.dart';
+import 'package:upahku/domain/models/bill.dart';
 import 'package:upahku/domain/models/expense.dart';
 import 'package:upahku/domain/models/fixed_cost.dart';
 import 'package:upahku/domain/models/pay_profile.dart';
@@ -64,10 +66,7 @@ class FakeAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<User> login({
-    required String email,
-    required String password,
-  }) async {
+  Future<User> login({required String email, required String password}) async {
     currentUserValue = User(id: 1, name: 'Pengguna', email: email);
     return currentUserValue!;
   }
@@ -77,6 +76,43 @@ class FakeAuthRepository implements AuthRepository {
     currentUserValue = null;
   }
 }
+
+class FakeBillRepository implements BillRepository {
+  FakeBillRepository({List<Bill> initialBills = const []})
+    : bills = List<Bill>.of(initialBills);
+
+  final List<Bill> bills;
+
+  @override
+  Stream<List<Bill>> watchAll() => Stream<List<Bill>>.value(List.of(bills));
+
+  @override
+  Future<void> add(Bill bill) async {
+    bills.add(bill);
+  }
+
+  @override
+  Future<void> markPaid(int id, DateTime paidDate) async {
+    final index = bills.indexWhere((bill) => bill.id == id);
+    if (index < 0) return;
+    final bill = bills[index];
+    bills[index] = Bill(
+      id: bill.id,
+      name: bill.name,
+      amount: bill.amount,
+      dueDate: bill.dueDate,
+      monthlyRecurring: bill.monthlyRecurring,
+      paid: true,
+      paidDate: paidDate,
+    );
+  }
+
+  @override
+  Future<void> delete(int id) async {
+    bills.removeWhere((bill) => bill.id == id);
+  }
+}
+
 class FakeExpenseRepository implements ExpenseRepository {
   FakeExpenseRepository({List<Expense> initialExpenses = const []})
     : expenses = List<Expense>.of(initialExpenses),
@@ -97,6 +133,27 @@ class FakeExpenseRepository implements ExpenseRepository {
         createdAt: expense.createdAt,
       ),
     );
+  }
+
+  @override
+  Stream<List<Expense>> watchAllExpenses() {
+    return Stream<List<Expense>>.value(
+      List<Expense>.of(expenses)..sort((a, b) => b.date.compareTo(a.date)),
+    );
+  }
+
+  @override
+  Future<Expense?> getExpense(int id) async {
+    for (final expense in expenses) {
+      if (expense.id == id) return expense;
+    }
+    return null;
+  }
+
+  @override
+  Future<void> updateExpense(Expense expense) async {
+    final index = expenses.indexWhere((item) => item.id == expense.id);
+    if (index >= 0) expenses[index] = expense;
   }
 
   @override

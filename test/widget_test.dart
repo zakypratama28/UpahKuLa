@@ -10,9 +10,7 @@ import 'package:upahku/data/providers.dart';
 import 'support/fake_repositories.dart';
 
 void main() {
-  testWidgets('splash berlanjut ke cover saat pertama dibuka', (
-    tester,
-  ) async {
+  testWidgets('splash berlanjut ke cover saat pertama dibuka', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
     final repository = FakeSettingsRepository();

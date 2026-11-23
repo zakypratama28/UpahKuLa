@@ -35,8 +35,8 @@ class AppShell extends StatelessWidget {
         currentIndex: navigationShell.currentIndex,
         onHome: () => _goBranch(0),
         onHistory: () => _goBranch(1),
-        onBills: () => _goBranch(2),
         onLegality: () => context.push('/legality'),
+        onProfile: () => _goBranch(2),
       ),
     );
   }

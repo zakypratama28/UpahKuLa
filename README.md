@@ -10,7 +10,7 @@ Desain UI (6 layar MVP): <https://claude.ai/artifact/CmaaMsNg97StkFQoxBDnbo>
 
 ## 0. Catatan penting sebelum mulai
 
-1. **Tidak ada layar login.** Proposal menyatakan aplikasi langsung dipakai tanpa akun (US-01), dan "login, akun pengguna, dan cadangan cloud" ada di daftar *Won't have*. Alurnya: Splash, Onboarding, Setup, Beranda. Kalau kamu ingin menambah login, itu harus mengubah proposal (Bagian 4.3, 5.1, 6.2) dan menambah Firebase Authentication. Itu bukan bagian MVP.
+1. **Akun bersifat lokal.** Revisi desain menambahkan Cover, Daftar, Masuk, dan Profil/Logout, tetapi tidak memakai server maupun cadangan cloud. Akun dan data keuangan hanya tersimpan di perangkat. Alur baru: Splash, Cover, Daftar/Masuk, Onboarding, Setup, Beranda.
 2. **Video YouTube tidak ikut dipakai.** Tiga tautan video tidak bisa saya buka, jadi README ini tidak mengikuti isinya. Kalau ada langkah di video yang ingin diikuti, sebutkan topiknya dan saya sesuaikan.
 3. **Versi paket tidak saya kunci.** Pakai `flutter pub add <paket>` supaya yang terpasang versi terbaru yang kompatibel, dan baca dokumentasi paketnya saat ada perintah yang berbeda dari yang tertulis di sini.
 4. **Angka UMK, JKP, dan kontak OJK** harus diverifikasi ke sumber resmi sebelum rilis (lihat Bagian 7 proposal). Nilai di README ini hanya nilai bawaan.
