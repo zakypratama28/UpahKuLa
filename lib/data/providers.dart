@@ -7,7 +7,9 @@ import '../domain/models/expense.dart';
 import '../domain/models/fixed_cost.dart';
 import '../domain/models/pay_profile.dart';
 import 'db/app_database.dart';
+import 'repositories/auth_repository.dart';
 import 'repositories/expense_repository.dart';
+import 'repositories/local_auth_repository.dart';
 import 'repositories/settings_repository.dart';
 
 final sharedPreferencesProvider = Provider<SharedPreferences>(
@@ -26,6 +28,13 @@ final settingsRepositoryProvider = Provider<SettingsRepository>((ref) {
   return LocalSettingsRepository(
     ref.watch(sharedPreferencesProvider),
     ref.watch(appDatabaseProvider),
+  );
+});
+
+final authRepositoryProvider = Provider<AuthRepository>((ref) {
+  return LocalAuthRepository(
+    database: ref.watch(appDatabaseProvider),
+    preferences: ref.watch(sharedPreferencesProvider),
   );
 });
 

@@ -1,7 +1,11 @@
+import 'package:upahku/data/repositories/auth_repository.dart';
+import 'package:upahku/data/repositories/expense_repository.dart';
+import 'package:upahku/data/repositories/settings_repository.dart';
 import 'package:upahku/domain/models/expense.dart';
 import 'package:upahku/domain/models/fixed_cost.dart';
 import 'package:upahku/domain/models/pay_profile.dart';
-import 'package:upahku/data/repositories/expense_repository.dart';
+import 'package:upahku/domain/models/user.dart';
+import 'package:upahku/data/repositories/auth_repository.dart';
 import 'package:upahku/data/repositories/settings_repository.dart';
 
 class FakeSettingsRepository implements SettingsRepository {
@@ -43,6 +47,38 @@ class FakeSettingsRepository implements SettingsRepository {
   }
 }
 
+class FakeAuthRepository implements AuthRepository {
+  FakeAuthRepository({this.currentUserValue});
+
+  User? currentUserValue;
+
+  @override
+  Future<User?> currentUser() async => currentUserValue;
+
+  @override
+  Future<User> register({
+    required String name,
+    required String email,
+    required String password,
+  }) async {
+    currentUserValue = User(id: 1, name: name, email: email);
+    return currentUserValue!;
+  }
+
+  @override
+  Future<User> login({
+    required String email,
+    required String password,
+  }) async {
+    currentUserValue = User(id: 1, name: 'Pengguna', email: email);
+    return currentUserValue!;
+  }
+
+  @override
+  Future<void> logout() async {
+    currentUserValue = null;
+  }
+}
 class FakeExpenseRepository implements ExpenseRepository {
   FakeExpenseRepository({List<Expense> initialExpenses = const []})
     : expenses = List<Expense>.of(initialExpenses),

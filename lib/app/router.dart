@@ -7,7 +7,11 @@ import '../app/theme/app_text.dart';
 import '../core/widgets/primary_button.dart';
 import '../data/providers.dart';
 import '../data/repositories/settings_repository.dart';
+import '../features/cover/view/cover_view.dart';
 import '../features/bills/view/bills_view.dart';
+import '../features/auth/view/login_view.dart';
+import '../features/auth/view/register_view.dart';
+import '../features/auth/viewmodel/auth_viewmodel.dart';
 import '../features/expense/view/add_expense_view.dart';
 import '../features/history/view/history_view.dart';
 import '../features/home/view/home_view.dart';
@@ -18,17 +22,27 @@ import '../features/setup/view/setup_view.dart';
 import '../features/splash/view/splash_view.dart';
 import 'app_shell.dart';
 
-GoRouter createRouter(SettingsRepository settings) {
+GoRouter createRouter(SettingsRepository settings, AuthController auth) {
   return GoRouter(
     initialLocation: '/splash',
+    refreshListenable: auth,
     redirect: (context, state) {
       final location = state.matchedLocation;
       if (location == '/splash') return null;
 
+      final user = auth.user;
       final onboardingDone = settings.onboardingDone;
       final setupDone = settings.setupComplete;
       final atOnboarding = location == '/onboarding';
       final atSetup = location == '/setup';
+      final atCover = location == '/cover';
+      final atLogin = location == '/login';
+      final atRegister = location == '/register';
+
+      if (user == null) {
+        if (atCover || atLogin || atRegister || atOnboarding) return null;
+        return '/cover';
+      }
 
       if (!setupDone) {
         if (!onboardingDone) {
@@ -37,15 +51,20 @@ GoRouter createRouter(SettingsRepository settings) {
         return atOnboarding || atSetup ? null : '/setup';
       }
 
-      if (atOnboarding || atSetup) return '/home';
+      if (atOnboarding || atSetup || atCover || atLogin || atRegister) {
+        return '/home';
+      }
       return null;
     },
     routes: [
       GoRoute(path: '/splash', builder: (context, state) => const SplashView()),
+      GoRoute(path: '/cover', builder: (context, state) => const CoverView()),
       GoRoute(
         path: '/onboarding',
         builder: (context, state) => const OnboardingView(),
       ),
+      GoRoute(path: '/register', builder: (context, state) => const RegisterView()),
+      GoRoute(path: '/login', builder: (context, state) => const LoginView()),
       GoRoute(path: '/setup', builder: (context, state) => const SetupView()),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
@@ -124,7 +143,10 @@ GoRouter createRouter(SettingsRepository settings) {
 }
 
 final routerProvider = Provider<GoRouter>((ref) {
-  final router = createRouter(ref.watch(settingsRepositoryProvider));
+  final router = createRouter(
+    ref.watch(settingsRepositoryProvider),
+    ref.watch(authControllerProvider),
+  );
   ref.onDispose(router.dispose);
   return router;
 });

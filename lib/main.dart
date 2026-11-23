@@ -6,10 +6,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'app/app.dart';
 import 'app/theme/app_colors.dart';
 import 'data/providers.dart';
+import 'features/auth/viewmodel/auth_viewmodel.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final preferences = await SharedPreferences.getInstance();
+  final container = ProviderContainer(
+    overrides: [sharedPreferencesProvider.overrideWithValue(preferences)],
+  );
+  await container.read(authControllerProvider).loadCurrentUser();
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
       statusBarColor: AppColors.transparent,
@@ -21,8 +26,8 @@ Future<void> main() async {
     ),
   );
   runApp(
-    ProviderScope(
-      overrides: [sharedPreferencesProvider.overrideWithValue(preferences)],
+    UncontrolledProviderScope(
+      container: container,
       child: const UpahKuApp(),
     ),
   );

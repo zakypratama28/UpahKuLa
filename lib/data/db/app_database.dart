@@ -5,14 +5,24 @@ import 'tables.dart';
 
 part 'app_database.g.dart';
 
-@DriftDatabase(tables: [Expenses, FixedCosts, Bills])
+@DriftDatabase(tables: [Users, Expenses, FixedCosts, Bills])
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(driftDatabase(name: 'upahku'));
 
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+        onCreate: (migrator) => migrator.createAll(),
+        onUpgrade: (migrator, from, to) async {
+          if (from < 2) {
+            await migrator.createTable(users);
+          }
+        },
+      );
 
   Stream<List<ExpenseRow>> watchExpensesForDateKey(int key) {
     final query = select(expenses)
@@ -47,6 +57,20 @@ class AppDatabase extends _$AppDatabase {
     final query = select(fixedCosts)
       ..orderBy([(row) => OrderingTerm.asc(row.id)]);
     return query.watch();
+  }
+
+  Future<UserRow?> findUserByEmail(String email) {
+    return (select(users)..where((row) => row.email.equals(email)))
+        .getSingleOrNull();
+  }
+
+  Future<UserRow?> findUserById(int id) {
+    return (select(users)..where((row) => row.id.equals(id)))
+        .getSingleOrNull();
+  }
+
+  Future<int> insertUser(UsersCompanion user) {
+    return into(users).insert(user);
   }
 
   Future<void> replaceFixedCosts(List<FixedCostsCompanion> rows) {

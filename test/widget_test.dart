@@ -4,18 +4,27 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:upahku/app/app.dart';
 import 'package:upahku/app/theme/app_theme.dart';
 import 'package:upahku/core/widgets/money_input.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:upahku/data/providers.dart';
+import 'package:upahku/data/repositories/auth_repository.dart';
 
 import 'support/fake_repositories.dart';
 
 void main() {
-  testWidgets('splash berlanjut ke onboarding saat pertama dibuka', (
+  testWidgets('splash berlanjut ke cover saat pertama dibuka', (
     tester,
   ) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
     final repository = FakeSettingsRepository();
+    final auth = FakeAuthRepository();
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [settingsRepositoryProvider.overrideWithValue(repository)],
+        overrides: [
+          settingsRepositoryProvider.overrideWithValue(repository),
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          authRepositoryProvider.overrideWithValue(auth),
+        ],
         child: const UpahKuApp(),
       ),
     );
@@ -26,9 +35,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 1300));
     await tester.pumpAndSettle();
 
-    expect(find.text('Tahu batas belanja hari ini'), findsOneWidget);
-    expect(find.text('Lewati'), findsOneWidget);
-    expect(find.text('Lanjut'), findsOneWidget);
+    expect(find.text('Mulai'), findsOneWidget);
+    expect(find.text('Sudah punya akun? Masuk'), findsOneWidget);
   });
 
   testWidgets('MoneyInput memformat angka sambil mengetik', (tester) async {

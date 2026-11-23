@@ -11,6 +11,7 @@ import '../../../app/theme/app_text.dart';
 import '../../../core/params/app_params.dart';
 import '../../../core/widgets/app_logo.dart';
 import '../../../data/providers.dart';
+import '../../../features/auth/viewmodel/auth_viewmodel.dart';
 
 class SplashView extends ConsumerStatefulWidget {
   const SplashView({super.key});
@@ -37,6 +38,11 @@ class _SplashViewState extends ConsumerState<SplashView> {
   void _openNextScreen() {
     if (!mounted) return;
     final repository = ref.read(settingsRepositoryProvider);
+    final user = ref.read(authControllerProvider).user;
+    if (user == null) {
+      context.go('/cover');
+      return;
+    }
     if (!repository.onboardingDone) {
       context.go('/onboarding');
       return;
