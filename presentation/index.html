@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UpahKu — Progres UI 40%</title>
+<style>
+  @font-face { font-family: Inter; src: url('../assets/fonts/Inter-Regular.ttf'); font-weight: 400; }
+  @font-face { font-family: Inter; src: url('../assets/fonts/Inter-Medium.ttf'); font-weight: 500; }
+  @font-face { font-family: Inter; src: url('../assets/fonts/Inter-SemiBold.ttf'); font-weight: 600; }
+  @font-face { font-family: Inter; src: url('../assets/fonts/Inter-Bold.ttf'); font-weight: 700; }
+
+  :root {
+    --bg: #071b1a;
+    --bg2: #0b2523;
+    --panel: rgba(255,255,255,.055);
+    --panel2: rgba(255,255,255,.09);
+    --line: rgba(255,255,255,.13);
+    --text: #f4fbf9;
+    --muted: #9ab8b2;
+    --teal: #2dd4bf;
+    --teal2: #0f766e;
+    --mint: #d6f1ed;
+    --amber: #f4c76b;
+    --red: #fb8b83;
+    --blue: #8fc8ff;
+    --radius: 22px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+    background:
+      radial-gradient(900px 600px at 12% -8%, rgba(45,212,191,.18), transparent 60%),
+      radial-gradient(800px 520px at 92% 108%, rgba(15,118,110,.28), transparent 58%),
+      var(--bg);
+    color: var(--text);
+    overflow: hidden;
+  }
+
+  #deck { position: relative; width: 100vw; height: 100vh; overflow: hidden; }
+  .slide {
+    position: absolute; inset: 0;
+    padding: 54px 72px 82px;
+    display: none; flex-direction: column;
+    transform: none;
+  }
+  .slide.active { display: flex; animation: slideIn .45s cubic-bezier(.2,.7,.2,1); }
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(16px) scale(.988); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  body.no-anim .slide.active { animation: none !important; }
+  body.no-anim .phone.zoom img { animation: none !important; }
+
+  .kicker {
+    display: inline-flex; align-items: center; gap: 8px;
+    color: var(--teal); font-size: 12px; font-weight: 700;
+    letter-spacing: .16em; text-transform: uppercase;
+  }
+  .kicker::before { content: ""; width: 22px; height: 2px; background: var(--teal); border-radius: 2px; }
+  h1 { font-size: clamp(36px, 5vw, 64px); line-height: 1.02; letter-spacing: -.035em; font-weight: 700; }
+  h2 { font-size: clamp(28px, 3.2vw, 44px); line-height: 1.06; letter-spacing: -.03em; font-weight: 700; }
+  h3 { font-size: 18px; line-height: 1.2; font-weight: 700; }
+  p { color: var(--muted); font-size: 16px; line-height: 1.55; }
+  .lead { color: #cfe4df; font-size: 18px; line-height: 1.55; max-width: 720px; }
+  .accent { color: var(--teal); }
+  .amber { color: var(--amber); }
+  .red { color: var(--red); }
+  .blue { color: var(--blue); }
+  .mono { font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace; }
+
+  .topbar {
+    position: fixed; top: 0; left: 0; right: 0; height: 44px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 26px; z-index: 30;
+    background: linear-gradient(180deg, rgba(7,27,26,.92), rgba(7,27,26,0));
+    font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: #7fa39c;
+  }
+  .topbar b { color: var(--text); letter-spacing: .04em; text-transform: none; font-size: 13px; }
+  .topbar .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 14px var(--teal); display: inline-block; margin-right: 7px; }
+
+  #rail {
+    position: fixed; left: 18px; top: 50%; transform: translateY(-50%);
+    display: flex; flex-direction: column; gap: 7px; z-index: 30;
+  }
+  #rail button {
+    width: 18px; height: 4px; border: 0; border-radius: 99px;
+    background: rgba(255,255,255,.2); cursor: pointer; transition: .25s;
+  }
+  #rail button.active { background: var(--teal); width: 30px; box-shadow: 0 0 12px rgba(45,212,191,.55); }
+
+  #controls {
+    position: fixed; right: 22px; bottom: 20px; z-index: 30;
+    display: flex; align-items: center; gap: 7px;
+    background: rgba(6,23,22,.82); border: 1px solid var(--line);
+    border-radius: 999px; padding: 6px 8px; backdrop-filter: blur(10px);
+  }
+  #controls button {
+    border: 0; background: transparent; color: var(--text); cursor: pointer;
+    width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
+    font-size: 14px; transition: .2s;
+  }
+  #controls button:hover { background: rgba(255,255,255,.1); }
+  #controls .play { background: var(--teal); color: #04201d; font-weight: 700; }
+  #controls .counter { color: var(--muted); font-size: 12px; padding: 0 8px; min-width: 54px; text-align: center; }
+
+  #progress { position: fixed; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(255,255,255,.08); z-index: 40; }
+  #progress i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--teal2), var(--teal)); transition: width .4s ease; }
+
+  .grid { display: grid; gap: 22px; }
+  .g2 { grid-template-columns: 1fr 1fr; }
+  .g3 { grid-template-columns: repeat(3, 1fr); }
+  .g4 { grid-template-columns: repeat(4, 1fr); }
+
+  .card {
+    background: linear-gradient(180deg, rgba(255,255,255,.075), rgba(255,255,255,.035));
+    border: 1px solid var(--line); border-radius: var(--radius); padding: 22px;
+  }
+  .card.soft { background: rgba(255,255,255,.04); }
+  .card h3 { margin-bottom: 8px; }
+  .card p { font-size: 14px; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    border-radius: 999px; padding: 6px 10px; font-size: 11px; font-weight: 600;
+    background: var(--panel2); color: var(--muted); border: 1px solid var(--line);
+  }
+  .pill.done { background: rgba(45,212,191,.13); color: #8bf3e2; border-color: rgba(45,212,191,.3); }
+  .pill.wip { background: rgba(244,199,107,.13); color: #ffd98d; border-color: rgba(244,199,107,.3); }
+  .pill.next { background: rgba(143,200,255,.1); color: #a9d6ff; border-color: rgba(143,200,255,.22); }
+
+  .phone {
+    width: min(300px, 27vw); aspect-ratio: 390 / 844; border-radius: 34px;
+    border: 1px solid rgba(255,255,255,.2); background: #0b1d1b;
+    padding: 9px; box-shadow: 0 30px 80px rgba(0,0,0,.5), inset 0 0 0 1px rgba(255,255,255,.05);
+    position: relative; overflow: hidden;
+  }
+  .phone::before {
+    content: ""; position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
+    width: 76px; height: 18px; border-radius: 99px; background: #061211; z-index: 2;
+  }
+  .phone img { width: 100%; height: 100%; object-fit: cover; border-radius: 26px; display: block; }
+  .phone.zoom img { animation: kenburns 12s ease-in-out forwards; }
+  @keyframes kenburns { from { transform: scale(1); } to { transform: scale(1.09); } }
+
+  .phone-wrap { display: flex; align-items: center; justify-content: center; gap: 26px; min-height: 0; }
+  .annotations { display: flex; flex-direction: column; gap: 12px; }
+  .anno {
+    border-left: 2px solid var(--teal); padding: 3px 0 3px 13px;
+    max-width: 360px;
+  }
+  .anno b { display: block; font-size: 14px; margin-bottom: 3px; }
+  .anno span { color: var(--muted); font-size: 13px; line-height: 1.45; }
+  .anno code { color: #9ff0e3; font-size: 12px; }
+
+  pre {
+    background: #041615; border: 1px solid rgba(255,255,255,.1);
+    border-radius: 16px; padding: 18px 20px; overflow: auto;
+    font: 12px/1.65 ui-monospace, SFMono-Regular, Consolas, monospace;
+    color: #c9f3ea; box-shadow: inset 0 1px 0 rgba(255,255,255,.04);
+  }
+  pre .k { color: #7dd3fc; }
+  pre .s { color: #fcd34d; }
+  pre .c { color: #6b8f89; }
+  pre .f { color: #f0abfc; }
+  pre .t { color: #86efac; }
+
+  .code-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .code-head span { color: var(--muted); font-size: 12px; }
+  .dots { display: flex; gap: 5px; }
+  .dots i { width: 8px; height: 8px; border-radius: 50%; background: #35514c; display: block; }
+  .dots i:nth-child(1) { background: #ef6b61; } .dots i:nth-child(2) { background: #e9bd55; } .dots i:nth-child(3) { background: #54c78a; }
+
+  .stat { display: flex; flex-direction: column; gap: 4px; }
+  .stat b { font-size: 34px; letter-spacing: -.04em; line-height: 1; }
+  .stat span { color: var(--muted); font-size: 12px; }
+
+  .ring {
+    width: 154px; height: 154px; border-radius: 50%;
+    background: conic-gradient(var(--teal) 0 40%, rgba(255,255,255,.09) 40% 100%);
+    display: grid; place-items: center; position: relative;
+  }
+  .ring::before { content: ""; position: absolute; inset: 12px; border-radius: 50%; background: #0a2321; }
+  .ring div { position: relative; text-align: center; }
+  .ring b { font-size: 40px; letter-spacing: -.05em; display: block; line-height: 1; }
+  .ring span { font-size: 11px; color: var(--muted); letter-spacing: .12em; text-transform: uppercase; }
+
+  .map { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .map-col { display: flex; flex-direction: column; gap: 10px; }
+  .map-head { font-size: 11px; letter-spacing: .13em; text-transform: uppercase; color: var(--teal); font-weight: 700; padding-bottom: 3px; border-bottom: 1px solid var(--line); }
+  .story { background: rgba(255,255,255,.05); border: 1px solid var(--line); border-radius: 13px; padding: 11px 12px; }
+  .story b { display: block; font-size: 13px; margin-bottom: 3px; }
+  .story span { color: var(--muted); font-size: 11px; line-height: 1.4; display: block; }
+  .story .pill { margin-top: 8px; padding: 4px 8px; font-size: 10px; }
+
+  .flow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .node {
+    border: 1px solid var(--line); background: rgba(255,255,255,.05);
+    border-radius: 12px; padding: 10px 13px; font-size: 12px; font-weight: 600;
+  }
+  .node.done { border-color: rgba(45,212,191,.4); background: rgba(45,212,191,.1); color: #a8f7ea; }
+  .node.wip { border-color: rgba(244,199,107,.38); background: rgba(244,199,107,.09); color: #ffdf9f; }
+  .node.next { border-color: rgba(143,200,255,.28); background: rgba(143,200,255,.07); color: #b8ddff; }
+  .arrow { color: #4d6f69; font-size: 14px; }
+
+  .swatches { display: flex; gap: 10px; flex-wrap: wrap; }
+  .swatch { width: 54px; height: 54px; border-radius: 14px; border: 1px solid rgba(255,255,255,.15); }
+  .swatch-label { font-size: 10px; color: var(--muted); text-align: center; margin-top: 4px; }
+
+  .checklist { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 24px; }
+  .check { display: flex; gap: 9px; align-items: flex-start; font-size: 13px; color: #cfe4df; }
+  .check i { width: 17px; height: 17px; border-radius: 50%; display: grid; place-items: center; font-size: 10px; font-style: normal; flex: 0 0 auto; margin-top: 1px; }
+  .check.done i { background: rgba(45,212,191,.18); color: #8bf3e2; }
+  .check.wip i { background: rgba(244,199,107,.16); color: #ffd98d; }
+  .check.next i { background: rgba(143,200,255,.12); color: #a9d6ff; }
+
+  .footer-note { position: absolute; left: 72px; right: 72px; bottom: 28px; display: flex; justify-content: space-between; color: #5f827b; font-size: 11px; }
+
+  .terminal { background: #04110f; border: 1px solid rgba(45,212,191,.2); border-radius: 16px; padding: 18px 20px; font: 12px/1.8 ui-monospace, Consolas, monospace; color: #b7e9df; }
+  .terminal .prompt { color: var(--teal); }
+  .terminal .ok { color: #7ef0c7; }
+
+  .split { display: grid; grid-template-columns: 1.05fr .95fr; gap: 30px; align-items: center; min-height: 0; flex: 1; }
+  .stack { display: flex; flex-direction: column; gap: 16px; min-height: 0; }
+  .scroll { overflow: auto; min-height: 0; }
+  .scroll::-webkit-scrollbar { width: 8px; } .scroll::-webkit-scrollbar-thumb { background: #24443f; border-radius: 99px; }
+
+  .tag { display: inline-flex; padding: 5px 9px; border-radius: 8px; background: rgba(45,212,191,.1); color: #9ff0e3; font-size: 11px; font-weight: 600; }
+  .muted { color: var(--muted); }
+  .small { font-size: 12px; }
+  .mt { margin-top: 16px; } .mt2 { margin-top: 26px; } .mb { margin-bottom: 14px; }
+
+  @media (max-width: 980px) {
+    .slide { padding: 42px 28px 76px; overflow-y: auto; }
+    .g2, .g3, .g4, .split, .map { grid-template-columns: 1fr; }
+    .phone-wrap { flex-direction: column; }
+    .phone { width: 260px; }
+    .footer-note { display: none; }
+    #rail { display: none; }
+    .topbar { padding: 0 16px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div><span class="dot"></span><b>UpahKu</b> &nbsp;·&nbsp; Progres UI 40%</div>
+  <div id="top-status">Mode presentasi · tekan Play</div>
+</div>
+
+<div id="rail"></div>
+
+<div id="deck">
+
+  <!-- 1 -->
+  <section class="slide active" data-title="Pembuka">
+    <div class="split">
+      <div class="stack">
+        <span class="kicker">Presentasi Progres</span>
+        <h1>UpahKu<br><span class="accent">UI 40%</span></h1>
+        <p class="lead">Implementasi antarmuka dengan Flutter widgets, disusun mengikuti <b>User Story Map</b> dan 13 halaman desain HTML.</p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
+          <span class="tag">Flutter</span><span class="tag">Riverpod</span><span class="tag">go_router</span><span class="tag">Drift</span><span class="tag">Local-first</span>
+        </div>
+        <div class="card soft mt2" style="max-width:560px;">
+          <p style="font-size:13px; margin:0;"><span class="accent">Fokus presentasi:</span> struktur widget, komposisi layar, design token, dan keterhubungan UI ke ViewModel. Perhitungan domain dibahas singkat sebagai pendukung.</p>
+        </div>
+      </div>
+      <div class="phone zoom">
+        <img src="assets/01-cover.png" alt="Layar Cover UpahKu">
+      </div>
+    </div>
+    <div class="footer-note"><span>Progres UI · 23 November 2026</span><span>01 / 16</span></div>
+  </section>
+
+  <!-- 2 -->
+  <section class="slide" data-title="Ringkasan">
+    <span class="kicker">Ringkasan</span>
+    <h2 class="mb">40% UI sudah terbentuk,<br>fondasi navigasi dan akun siap.</h2>
+    <div class="grid g3" style="align-items:center;">
+      <div class="card" style="display:flex; gap:22px; align-items:center; grid-column:span 1;">
+        <div class="ring"><div><b>40%</b><span>Progres UI</span></div></div>
+        <div class="stack" style="gap:6px;">
+          <b style="font-size:15px;">Target MVP</b>
+          <p style="font-size:13px; margin:0;">Fokus tahap ini: alur masuk, orientasi, dan layar inti. CRUD lanjutan menyusul.</p>
+        </div>
+      </div>
+      <div class="card"><div class="stat"><b>7</b><span>Layar terimplementasi</span></div><p class="small mt">Cover, Daftar, Masuk, Setup, Beranda, Catat, Cek Legalitas.</p></div>
+      <div class="card"><div class="stat"><b>13</b><span>Halaman desain</span></div><p class="small mt">Empat belas board termasuk komponen tab bar.</p></div>
+      <div class="card"><div class="stat"><b>30</b><span>Tes lulus</span></div><p class="small mt">Unit test kalkulator, ViewModel, dan widget test.</p></div>
+      <div class="card"><div class="stat"><b>0</b><span>Error analyzer</span></div><p class="small mt">flutter analyze bersih, APK debug berhasil dibangun.</p></div>
+      <div class="card"><div class="stat"><b>1</b><span>Alur navigasi</span></div><p class="small mt">Splash → Cover → Daftar/Masuk → Setup → Beranda.</p></div>
+    </div>
+    <div class="footer-note"><span>Angka diambil dari implementasi saat ini</span><span>02 / 16</span></div>
+  </section>
+
+  <!-- 3 -->
+  <section class="slide" data-title="User Story Map">
+    <span class="kicker">User Story Map</span>
+    <h2 class="mb">Peta cerita pengguna → halaman → status</h2>
+    <div class="map">
+      <div class="map-col">
+        <div class="map-head">Masuk & Orientasi</div>
+        <div class="story"><b>Cover</b><span>Kenalan dengan nilai produk, mulai, atau masuk.</span><span class="pill done">Selesai</span></div>
+        <div class="story"><b>Onboarding</b><span>Menjelaskan uang aman harian.</span><span class="pill wip">Versi awal</span></div>
+        <div class="story"><b>Daftar & Masuk</b><span>Akun lokal, tanpa server.</span><span class="pill done">Selesai</span></div>
+      </div>
+      <div class="map-col">
+        <div class="map-head">Atur Keuangan</div>
+        <div class="story"><b>Setup siklus gajian</b><span>Gaji, pola gajian, biaya tetap, tabungan.</span><span class="pill wip">60%</span></div>
+        <div class="story"><b>Pratinjau uang aman</b><span>Angka berubah saat input diisi.</span><span class="pill done">Selesai</span></div>
+      </div>
+      <div class="map-col">
+        <div class="map-head">Beranda & Catat</div>
+        <div class="story"><b>Beranda</b><span>Ringkasan hari ini dan aksi cepat.</span><span class="pill wip">Versi awal</span></div>
+        <div class="story"><b>Catat pengeluaran</b><span>Nominal, kategori, catatan, simpan.</span><span class="pill wip">Versi awal</span></div>
+        <div class="story"><b>Riwayat / Ubah / Hapus</b><span>Read, update, delete catatan.</span><span class="pill next">Berikutnya</span></div>
+      </div>
+      <div class="map-col">
+        <div class="map-head">Pengingat & Lainnya</div>
+        <div class="story"><b>Tagihan CRUD</b><span>Daftar tagihan dan status lunas.</span><span class="pill next">Berikutnya</span></div>
+        <div class="story"><b>Peringatan dini</b><span>Estimasi uang habis sebelum gajian.</span><span class="pill next">Berikutnya</span></div>
+        <div class="story"><b>Notifikasi & Profil</b><span>Pusat notifikasi dan logout.</span><span class="pill next">Berikutnya</span></div>
+      </div>
+    </div>
+    <div class="footer-note"><span>Status: selesai · versi awal · berikutnya</span><span>03 / 16</span></div>
+  </section>
+
+  <!-- 4 -->
+  <section class="slide" data-title="Alur Layar">
+    <span class="kicker">Alur Layar</span>
+    <h2 class="mb">Navigasi yang sudah tersambung</h2>
+    <div class="card" style="padding:30px;">
+      <div class="flow">
+        <span class="node done">Splash</span><span class="arrow">→</span>
+        <span class="node done">Cover</span><span class="arrow">→</span>
+        <span class="node done">Daftar / Masuk</span><span class="arrow">→</span>
+        <span class="node wip">Onboarding</span><span class="arrow">→</span>
+        <span class="node wip">Setup</span><span class="arrow">→</span>
+        <span class="node wip">Beranda</span><span class="arrow">→</span>
+        <span class="node wip">Catat</span><span class="arrow">→</span>
+        <span class="node next">Riwayat</span><span class="arrow">→</span>
+        <span class="node next">Tagihan</span><span class="arrow">→</span>
+        <span class="node next">Peringatan</span><span class="arrow">→</span>
+        <span class="node next">Notifikasi</span><span class="arrow">→</span>
+        <span class="node next">Profil</span>
+      </div>
+      <div class="grid g2 mt2">
+        <div class="card soft">
+          <h3>Guard rute</h3>
+          <p>Belum punya akun → Cover. Sudah punya akun tetapi setup belum selesai → Onboarding/Setup. Setelah lengkap → Beranda.</p>
+        </div>
+        <div class="card soft">
+          <h3>Shell navigasi</h3>
+          <p>Empat tab: Beranda, Riwayat, Cek pinjol, Profil. Tombol tambah berada di tengah sebagai FAB.</p>
+        </div>
+      </div>
+    </div>
+    <div class="footer-note"><span>go_router · StatefulShellRoute · redirect</span><span>04 / 16</span></div>
+  </section>
+
+  <!-- 5 -->
+  <section class="slide" data-title="Cover">
+    <div class="split">
+      <div class="stack">
+        <span class="kicker">Layar 01 · Cover</span>
+        <h2>Kesan pertama<br>langsung menjelaskan nilai.</h2>
+        <p class="lead">Latar teal penuh, logo dompet, judul besar, dan dua aksi utama. Semua warna dan jarak memakai token tema.</p>
+        <div class="annotations">
+          <div class="anno"><b>Stack + Positioned</b><span>Lingkaran dekoratif di belakang konten tanpa mengganggu sentuhan.</span></div>
+          <div class="anno"><b>SafeArea + Column</b><span>Konten aman dari notch; jarak antar elemen memakai <code>AppSpacing</code>.</span></div>
+          <div class="anno"><b>FilledButton / TextButton</b><span>Aksi utama “Mulai” dan tautan sekunder “Sudah punya akun? Masuk”.</span></div>
+        </div>
+      </div>
+      <div class="phone zoom"><img src="assets/01-cover.png" alt="Cover"></div>
+    </div>
+    <div class="footer-note"><span>lib/features/cover/view/cover_view.dart</span><span>05 / 16</span></div>
+  </section>
+
+  <!-- 6 -->
+  <section class="slide" data-title="Daftar & Masuk">
+    <span class="kicker">Layar 02–03 · Akun lokal</span>
+    <h2 class="mb">Daftar dan Masuk, tanpa server.</h2>
+    <div class="phone-wrap" style="flex:1; align-items:center;">
+      <div class="phone"><img src="assets/02-register.png" alt="Daftar"></div>
+      <div class="stack" style="max-width:440px;">
+        <div class="annotations">
+          <div class="anno"><b>ConsumerStatefulWidget</b><span>Form dikelola lokal, tombol membaca status loading dari <code>AuthController</code>.</span></div>
+          <div class="anno"><b>TextField + Checkbox</b><span>Nama, email, kata sandi, dan persetujuan privasi.</span></div>
+          <div class="anno"><b>PrimaryButton</b><span>Tombol Daftar/Masuk menampilkan loading dan error dari ViewModel.</span></div>
+          <div class="anno"><b>Drift + SharedPreferences</b><span>Akun disimpan lokal; sesi aktif disimpan sebagai user id.</span></div>
+        </div>
+      </div>
+      <div class="phone"><img src="assets/03-login.png" alt="Masuk"></div>
+    </div>
+    <div class="footer-note"><span>RegisterView · LoginView · AuthController</span><span>06 / 16</span></div>
+  </section>
+
+  <!-- 7 -->
+  <section class="slide" data-title="Setup">
+    <div class="split">
+      <div class="stack">
+        <span class="kicker">Layar 04 · Setup</span>
+        <h2>Input keuangan yang<br>langsung memberi umpan balik.</h2>
+        <p class="lead">Form gaji, pola gajian, biaya tetap, dan tabungan. Pratinjau “Uang Aman Harian” dihitung dari sisa anggaran dan hari menuju gajian.</p>
+        <div class="annotations">
+          <div class="anno"><b>SingleChildScrollView</b><span>Konten tetap bisa diakses pada layar pendek dan keyboard terbuka.</span></div>
+          <div class="anno"><b>MoneyInput + formatter</b><span>Input nominal otomatis menjadi format ribuan Rupiah.</span></div>
+          <div class="anno"><b>Wrap + CategoryChip</b><span>Pilihan tabungan 0/5/10/20% responsif tanpa overflow.</span></div>
+        </div>
+      </div>
+      <div class="phone zoom"><img src="assets/04-setup.png" alt="Setup"></div>
+    </div>
+    <div class="footer-note"><span>SetupView · SetupViewModel · calculateSafeDailyAmount</span><span>07 / 16</span></div>
+  </section>
+
+  <!-- 8 -->
+  <section class="slide" data-title="Beranda">
+    <div class="split">
+      <div class="stack">
+        <span class="kicker">Layar 05 · Beranda</span>
+        <h2>Satu kartu untuk menjawab:<br>“boleh belanja berapa hari ini?”</h2>
+        <div class="annotations">
+          <div class="anno"><b>AsyncValue</b><span>Loading, data, dan error ditangani sebelum merender konten.</span></div>
+          <div class="anno"><b>Hero card</b><span>Angka sisa, batas harian, dan progress pemakaian.</span></div>
+          <div class="anno"><b>ListView / ExpenseTile</b><span>Pengeluaran hari ini dengan kategori, catatan, dan nominal.</span></div>
+          <div class="anno"><b>Scaffold + BottomNav + FAB</b><span>Navigasi utama dan aksi cepat Catat.</span></div>
+        </div>
+      </div>
+      <div class="phone zoom"><img src="assets/05-home.png" alt="Beranda"></div>
+    </div>
+    <div class="footer-note"><span>HomeView · HomeViewModel · HomeState</span><span>08 / 16</span></div>
+  </section>
+
+  <!-- 9 -->
+  <section class="slide" data-title="Catat">
+    <div class="split">
+      <div class="stack">
+        <span class="kicker">Layar 06 · Catat Pengeluaran</span>
+        <h2>Tiga ketukan:<br>nominal, kategori, simpan.</h2>
+        <div class="annotations">
+          <div class="anno"><b>MoneyInput besar</b><span>Fokus utama layar, keyboard angka, format otomatis.</span></div>
+          <div class="anno"><b>SoftSafeAmountCard</b><span>Pratinjau sisa uang aman setelah pengeluaran dicatat.</span></div>
+          <div class="anno"><b>Wrap + CategoryChip</b><span>Enam kategori tanpa kategori default.</span></div>
+          <div class="anno"><b>Validasi tombol</b><span>Simpan aktif hanya jika nominal dan kategori valid.</span></div>
+        </div>
+      </div>
+      <div class="phone zoom"><img src="assets/06-add-expense.png" alt="Catat pengeluaran"></div>
+    </div>
+    <div class="footer-note"><span>AddExpenseView · AddExpenseViewModel</span><span>09 / 16</span></div>
+  </section>
+
+  <!-- 10 -->
+  <section class="slide" data-title="Cek Legalitas">
+    <div class="split">
+      <div class="stack">
+        <span class="kicker">Layar 07 · Cek Legalitas</span>
+        <h2>Bantu arahkan,<br>tanpa memberi vonis.</h2>
+        <p class="lead">Tiga kanal resmi OJK: WhatsApp, telepon 157, dan situs OJK. Tidak ada API dan tidak ada klaim legal/ilegal.</p>
+        <div class="annotations">
+          <div class="anno"><b>InfoBanner</b><span>Pengingat bahwa keputusan tetap berada di OJK.</span></div>
+          <div class="anno"><b>ListTile + url_launcher</b><span>Membuka kanal resmi dan menampilkan pesan jika gagal.</span></div>
+          <div class="anno"><b>Semantic & aksesibilitas</b><span>Label tombol jelas, kontras teks memenuhi 4.5:1.</span></div>
+        </div>
+      </div>
+      <div class="phone zoom"><img src="assets/07-legality.png" alt="Cek Legalitas"></div>
+    </div>
+    <div class="footer-note"><span>LegalityView · AppParams · url_launcher</span><span>10 / 16</span></div>
+  </section>
+
+  <!-- 11 -->
+  <section class="slide" data-title="Widget Anatomy">
+    <span class="kicker">Flutter Widget Anatomy</span>
+    <h2 class="mb">Dari token → widget → layar.</h2>
+    <div class="grid g2" style="align-items:start;">
+      <div>
+        <div class="code-head"><div class="dots"><i></i><i></i><i></i></div><span>cover_view.dart</span></div>
+        <pre><span class="c">// Struktur inti Cover</span>
+<span class="t">Scaffold</span>(
+  backgroundColor: <span class="t">AppColors</span>.primary,
+  body: <span class="t">SafeArea</span>(
+    child: <span class="t">Stack</span>(
+      children: [
+        <span class="t">Positioned</span>(right: -90, top: -90,
+          child: <span class="t">Container</span>(...)),
+        <span class="t">Padding</span>(
+          padding: <span class="t">EdgeInsets</span>.fromLTRB(32, 72, 32, 48),
+          child: <span class="t">Column</span>(
+            crossAxisAlignment: <span class="t">CrossAxisAlignment</span>.start,
+            children: [
+              <span class="t">Container</span>(... <span class="t">Icon</span>(...)),
+              <span class="t">Text</span>(<span class="s">'UpahKu'</span>, style: ...),
+              <span class="t">Text</span>(<span class="s">'Gajimu, sampai gajian.'</span>),
+              <span class="t">Spacer</span>(),
+              <span class="t">FilledButton</span>(...),
+              <span class="t">TextButton</span>(...),
+            ],
+          ),
+        ),
+      ],
+    ),
+  ),
+)</pre>
+      </div>
+      <div class="stack">
+        <div class="card">
+          <h3>Prinsip komposisi</h3>
+          <p><b>Layout</b> memakai Column/Row/Stack. <b>Spacing</b> dari token. <b>Warna</b> dari AppColors. <b>Tipografi</b> dari AppTextStyles.</p>
+        </div>
+        <div class="card">
+          <h3>Kenapa mudah dirawat?</h3>
+          <p>Layar tidak menyimpan angka ajaib. Perubahan tema cukup di <span class="mono">lib/app/theme</span>, bukan di setiap layar.</p>
+        </div>
+        <div class="card">
+          <h3>Komponen bersama</h3>
+          <p>PrimaryButton, MoneyInput, CategoryChip, AppCard, ExpenseTile, AppBottomNav. Layar tinggal merangkai.</p>
+        </div>
+      </div>
+    </div>
+    <div class="footer-note"><span>Widget kecil, komposisi besar</span><span>11 / 16</span></div>
+  </section>
+
+  <!-- 12 -->
+  <section class="slide" data-title="Design System">
+    <span class="kicker">Design System</span>
+    <h2 class="mb">Token membuat UI konsisten.</h2>
+    <div class="grid g3">
+      <div class="card">
+        <h3>Warna</h3>
+        <div class="swatches mt">
+          <div><div class="swatch" style="background:#0f766e"></div><div class="swatch-label">primary</div></div>
+          <div><div class="swatch" style="background:#e6f2f0"></div><div class="swatch-label">soft</div></div>
+          <div><div class="swatch" style="background:#f6f7f4"></div><div class="swatch-label">bg</div></div>
+          <div><div class="swatch" style="background:#ffffff"></div><div class="swatch-label">surface</div></div>
+          <div><div class="swatch" style="background:#0f172a"></div><div class="swatch-label">text</div></div>
+          <div><div class="swatch" style="background:#475569"></div><div class="swatch-label">muted</div></div>
+          <div><div class="swatch" style="background:#fef3c7"></div><div class="swatch-label">warning</div></div>
+          <div><div class="swatch" style="background:#b91c1c"></div><div class="swatch-label">danger</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Tipografi</h3>
+        <p style="font-size:30px; font-weight:700; color:#fff; letter-spacing:-.03em;">Rp74.073</p>
+        <p style="font-size:13px;">Amount · 22–48px / 700</p>
+        <p style="font-size:22px; font-weight:700; color:#fff;">Atur gajianmu</p>
+        <p style="font-size:13px;">Screen title · 22–28px / 700</p>
+        <p style="font-size:14px;">Body · 14–16px / 400</p>
+        <p style="font-size:12px;">Label · 12–14px / 600</p>
+      </div>
+      <div class="card">
+        <h3>Bentuk & jarak</h3>
+        <div style="display:flex; gap:10px; align-items:flex-end; margin-top:14px;">
+          <div style="width:64px;height:64px;border-radius:14px;background:#153c38;"></div>
+          <div style="width:64px;height:64px;border-radius:18px;background:#153c38;"></div>
+          <div style="width:64px;height:64px;border-radius:24px;background:#153c38;"></div>
+        </div>
+        <p class="small mt">Radius 14 / 18 / 24 · Spacing 4–32 · Tap target 44–48</p>
+        <p class="small">Font Inter 400/500/600/700, dibundel lokal.</p>
+      </div>
+    </div>
+    <div class="card soft mt2">
+      <p style="font-size:13px; margin:0;"><b>Aturan proyek:</b> tidak ada warna, ukuran, atau radius mentah di layar. Semua lewat <span class="mono">lib/app/theme</span>. Ini yang membuat 13 halaman desain bisa konsisten.</p>
+    </div>
+    <div class="footer-note"><span>AppColors · AppSpacing · AppRadii · AppTextStyles</span><span>12 / 16</span></div>
+  </section>
+
+  <!-- 13 -->
+  <section class="slide" data-title="Arsitektur">
+    <span class="kicker">Arsitektur UI</span>
+    <h2 class="mb">View tidak menyentuh database.</h2>
+    <div class="grid g4" style="align-items:stretch;">
+      <div class="card"><h3>View</h3><p>Widget Flutter. Hanya membaca state dan memanggil aksi ViewModel.</p><span class="pill done">Scaffold</span> <span class="pill done">Widget</span></div>
+      <div class="card"><h3>ViewModel</h3><p>Notifier/AsyncNotifier. Validasi, loading, error, dan turunan state.</p><span class="pill done">Riverpod</span></div>
+      <div class="card"><h3>Repository</h3><p>Kontrak data. Implementasi lokal memakai Drift.</p><span class="pill done">Repository</span></div>
+      <div class="card"><h3>Data</h3><p>Drift SQLite untuk transaksi; SharedPreferences untuk sesi dan pengaturan kecil.</p><span class="pill done">Offline</span></div>
+    </div>
+    <div class="grid g2 mt2">
+      <div>
+        <div class="code-head"><div class="dots"><i></i><i></i><i></i></div><span>router.dart</span></div>
+        <pre><span class="c">// Guard sederhana, mudah dibaca</span>
+<span class="k">final</span> user = auth.user;
+<span class="k">if</span> (user == <span class="k">null</span>) <span class="k">return</span> <span class="s">'/cover'</span>;
+<span class="k">if</span> (!setupDone) <span class="k">return</span> <span class="s">'/setup'</span>;
+<span class="k">return</span> <span class="k">null</span>; <span class="c">// lanjut ke rute aktif</span></pre>
+      </div>
+      <div>
+        <div class="code-head"><div class="dots"><i></i><i></i><i></i></div><span>local_auth_repository.dart</span></div>
+        <pre><span class="k">final</span> hash = _hashPassword(password, row.salt);
+<span class="k">if</span> (hash != row.passwordHash) {
+  <span class="k">throw</span> <span class="t">StateError</span>(<span class="s">'Email atau kata sandi belum cocok.'</span>);
+}
+<span class="k">await</span> preferences.setInt(_currentUserIdKey, row.id);</pre>
+      </div>
+    </div>
+    <div class="footer-note"><span>MVVM + Repository · tanpa backend</span><span>13 / 16</span></div>
+  </section>
+
+  <!-- 14 -->
+  <section class="slide" data-title="Verifikasi">
+    <span class="kicker">Verifikasi</span>
+    <h2 class="mb">Bukan hanya terlihat — sudah diuji.</h2>
+    <div class="grid g2">
+      <div class="terminal">
+        <div><span class="prompt">$</span> flutter analyze</div>
+        <div class="ok">No issues found!</div>
+        <div class="mt"><span class="prompt">$</span> flutter test</div>
+        <div class="ok">All tests passed! (30)</div>
+        <div class="mt"><span class="prompt">$</span> flutter build apk --debug</div>
+        <div class="ok">Built app-debug.apk</div>
+      </div>
+      <div class="stack">
+        <div class="card"><h3>Widget test 360 dp</h3><p>Setup dan Catat diuji pada lebar 360 dp dengan skala teks 1.3 untuk menangkap overflow.</p></div>
+        <div class="card"><h3>Unit test domain</h3><p>Rupiah, siklus gajian, budget plan, dan uang aman harian.</p></div>
+        <div class="card"><h3>Uji perangkat</h3><p>APK debug terpasang di Samsung SM-M236B. Verifikasi visual lanjutan menunggu semua layar baru selesai.</p></div>
+      </div>
+    </div>
+    <div class="footer-note"><span>Kualitas UI dimulai dari feedback loop yang cepat</span><span>14 / 16</span></div>
+  </section>
+
+  <!-- 15 -->
+  <section class="slide" data-title="Roadmap">
+    <span class="kicker">Dari 40% ke 100%</span>
+    <h2 class="mb">Halaman berikutnya sudah terlihat di desain.</h2>
+    <div class="grid g2" style="align-items:start;">
+      <div class="checklist">
+        <div class="check done"><i>✓</i><span>Cover, Daftar, Masuk</span></div>
+        <div class="check wip"><i>◐</i><span>Setup: pola gajian & progress 3 langkah</span></div>
+        <div class="check wip"><i>◐</i><span>Beranda: sapaan, aksi cepat, notifikasi</span></div>
+        <div class="check wip"><i>◐</i><span>Catat: keypad angka & kategori</span></div>
+        <div class="check next"><i>○</i><span>Riwayat: pencarian & filter</span></div>
+        <div class="check next"><i>○</i><span>Ubah & konfirmasi hapus</span></div>
+        <div class="check next"><i>○</i><span>Tagihan: ringkasan & CRUD</span></div>
+        <div class="check next"><i>○</i><span>Peringatan dini</span></div>
+        <div class="check next"><i>○</i><span>Notifikasi</span></div>
+        <div class="check next"><i>○</i><span>Profil & logout</span></div>
+      </div>
+      <div class="phone-wrap" style="gap:14px;">
+        <div class="phone" style="width:150px;"><img src="assets/08-08-riwayat-read.png" alt="Desain Riwayat"></div>
+        <div class="phone" style="width:150px;"><img src="assets/11-11-tagihan-crud.png" alt="Desain Tagihan"></div>
+        <div class="phone" style="width:150px;"><img src="assets/13-13-notifikasi.png" alt="Desain Notifikasi"></div>
+      </div>
+    </div>
+    <div class="footer-note"><span>Berikutnya: setup baru → beranda baru → CRUD → tagihan → notifikasi → profil</span><span>15 / 16</span></div>
+  </section>
+
+  <!-- 16 -->
+  <section class="slide" data-title="Penutup">
+    <div class="split">
+      <div class="stack">
+        <span class="kicker">Penutup</span>
+        <h1>40% UI,<br><span class="accent">fondasi sudah kuat.</span></h1>
+        <p class="lead">Alur akun, navigasi, tema, komponen bersama, dan layar inti sudah berdiri. Sisanya adalah memperluas pola yang sama ke halaman CRUD, tagihan, peringatan, notifikasi, dan profil.</p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <span class="tag">flutter analyze ✓</span><span class="tag">30 tests ✓</span><span class="tag">APK debug ✓</span>
+        </div>
+        <div class="card soft mt2" style="max-width:600px;">
+          <p style="font-size:13px; margin:0;">Commit terakhir: <span class="mono">d4bb480</span> · Akun lokal, Cover, Daftar, Masuk. Presentasi ini dibuat dari implementasi aktual dan desain HTML 13 halaman.</p>
+        </div>
+      </div>
+      <div class="phone"><img src="assets/05-home.png" alt="Beranda"></div>
+    </div>
+    <div class="footer-note"><span>Terima kasih — lanjut ke halaman berikutnya.</span><span>16 / 16</span></div>
+  </section>
+
+</div>
+
+<div id="progress"><i></i></div>
+
+<div id="controls">
+  <button id="prev" title="Sebelumnya">‹</button>
+  <button id="play" class="play" title="Putar seperti video">▶</button>
+  <button id="next" title="Berikutnya">›</button>
+  <span class="counter" id="counter">1 / 16</span>
+  <button id="full" title="Layar penuh">⛶</button>
+</div>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const rail = document.getElementById('rail');
+  const progress = document.querySelector('#progress i');
+  const counter = document.getElementById('counter');
+  const playBtn = document.getElementById('play');
+  const topStatus = document.getElementById('top-status');
+  let index = 0;
+  let playing = false;
+  let timer = null;
+
+  slides.forEach((s, i) => {
+    const b = document.createElement('button');
+    b.title = s.dataset.title || ('Slide ' + (i + 1));
+    b.addEventListener('click', () => { stop(); show(i); });
+    rail.appendChild(b);
+  });
+
+  function show(i, direction = 1) {
+    if (i < 0) i = 0;
+    if (i >= slides.length) i = slides.length - 1;
+    slides.forEach((s, n) => {
+      s.classList.toggle('active', n === i);
+      s.classList.remove('leaving');
+    });
+    index = i;
+    rail.querySelectorAll('button').forEach((b, n) => b.classList.toggle('active', n === i));
+    progress.style.width = ((i + 1) / slides.length * 100) + '%';
+    counter.textContent = (i + 1) + ' / ' + slides.length;
+    topStatus.textContent = slides[i].dataset.title || 'Slide ' + (i + 1);
+    const img = slides[i].querySelector('.phone.zoom img');
+    if (img) {
+      img.style.animation = 'none';
+      void img.offsetWidth;
+      img.style.animation = '';
+    }
+  }
+
+  function next() { if (index === slides.length - 1) show(0); else show(index + 1); }
+  function prev() { if (index === 0) show(slides.length - 1); else show(index - 1); }
+
+  function schedule() {
+    clearTimeout(timer);
+    if (!playing) return;
+    timer = setTimeout(() => { next(); schedule(); }, 9000);
+  }
+
+  function play() {
+    playing = true;
+    playBtn.textContent = '❚❚';
+    playBtn.title = 'Jeda';
+    topStatus.textContent = 'Memutar presentasi · ' + (slides[index].dataset.title || '');
+    schedule();
+  }
+
+  function stop() {
+    playing = false;
+    playBtn.textContent = '▶';
+    playBtn.title = 'Putar seperti video';
+    clearTimeout(timer);
+  }
+
+  playBtn.addEventListener('click', () => { playing ? stop() : play(); });
+  document.getElementById('next').addEventListener('click', () => { stop(); next(); });
+  document.getElementById('prev').addEventListener('click', () => { stop(); prev(); });
+  document.getElementById('full').addEventListener('click', async () => {
+    if (!document.fullscreenElement) await document.documentElement.requestFullscreen().catch(() => {});
+    else await document.exitFullscreen().catch(() => {});
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); stop(); next(); }
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); stop(); prev(); }
+    if (e.key === 'Home') { stop(); show(0); }
+    if (e.key === 'End') { stop(); show(slides.length - 1); }
+    if (e.key.toLowerCase() === 'p') { playing ? stop() : play(); }
+    if (e.key === 'f') document.getElementById('full').click();
+  });
+
+  // Swipe / scroll wheel navigation.
+  let touchStart = null;
+  document.addEventListener('touchstart', (e) => { touchStart = e.touches[0].clientX; }, { passive: true });
+  document.addEventListener('touchend', (e) => {
+    if (touchStart == null) return;
+    const dx = e.changedTouches[0].clientX - touchStart;
+    if (Math.abs(dx) > 50) { stop(); dx < 0 ? next() : prev(); }
+    touchStart = null;
+  }, { passive: true });
+
+  if (new URLSearchParams(location.search).get('static') === '1') {
+    document.body.classList.add('no-anim');
+  }
+
+  show(0);
+  const startParam = new URLSearchParams(location.search).get('slide');
+  if (startParam) {
+    const start = Math.max(1, Math.min(slides.length, parseInt(startParam, 10) || 1)) - 1;
+    show(start);
+  }
+</script>
+</body>
+</html>

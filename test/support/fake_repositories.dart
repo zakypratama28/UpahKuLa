@@ -5,8 +5,6 @@ import 'package:upahku/domain/models/expense.dart';
 import 'package:upahku/domain/models/fixed_cost.dart';
 import 'package:upahku/domain/models/pay_profile.dart';
 import 'package:upahku/domain/models/user.dart';
-import 'package:upahku/data/repositories/auth_repository.dart';
-import 'package:upahku/data/repositories/settings_repository.dart';
 
 class FakeSettingsRepository implements SettingsRepository {
   FakeSettingsRepository({

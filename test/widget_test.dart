@@ -6,7 +6,6 @@ import 'package:upahku/app/theme/app_theme.dart';
 import 'package:upahku/core/widgets/money_input.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:upahku/data/providers.dart';
-import 'package:upahku/data/repositories/auth_repository.dart';
 
 import 'support/fake_repositories.dart';
 
