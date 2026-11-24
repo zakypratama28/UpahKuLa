@@ -8,84 +8,109 @@ import '../../../app/theme/app_text.dart';
 import '../../../core/date/calendar.dart';
 import '../../../core/format/rupiah.dart';
 import '../../../core/format/tanggal.dart';
+import '../../../core/params/expense_categories.dart';
+import '../../../core/widgets/app_layout.dart';
 import '../../../data/providers.dart';
 import '../../../domain/models/bill.dart';
+import '../../../domain/models/expense.dart';
+import '../../notifications/viewmodel/notifications_viewmodel.dart';
 
-class BillsView extends ConsumerWidget {
+class BillsView extends ConsumerStatefulWidget {
   const BillsView({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<BillsView> createState() => _BillsViewState();
+}
+
+class _BillsViewState extends ConsumerState<BillsView> {
+  bool _showPaid = false;
+
+  @override
+  Widget build(BuildContext context) {
     final bills = ref.watch(billsProvider);
+    final now = ref.watch(nowProvider)();
+    final today = dateOnly(now);
 
     return Scaffold(
+      floatingActionButton: _AddBillButton(
+        onPressed: () => context.push('/bills/edit'),
+      ),
       body: SafeArea(
+        bottom: false,
         child: bills.when(
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (error, stackTrace) =>
               const Center(child: Text('Tagihan belum bisa dimuat.')),
           data: (items) {
-            final unpaid = items.where((bill) => !bill.paid).toList();
-            final paid = items.where((bill) => bill.paid).toList();
-            final unpaidTotal = unpaid.fold<int>(0, (sum, b) => sum + b.amount);
-            final paidTotal = paid.fold<int>(0, (sum, b) => sum + b.amount);
+            final monthBills = items
+                .where(
+                  (bill) =>
+                      bill.dueDate.year == today.year &&
+                      bill.dueDate.month == today.month,
+                )
+                .toList(growable: false);
+            final unpaid =
+                monthBills.where((bill) => !bill.paid).toList(growable: false)
+                  ..sort((a, b) => a.dueDate.compareTo(b.dueDate));
+            final paid =
+                monthBills.where((bill) => bill.paid).toList(growable: false)
+                  ..sort((a, b) => b.dueDate.compareTo(a.dueDate));
+            final lateCount = unpaid
+                .where((bill) => bill.dueDate.isBefore(today))
+                .length;
+            final visible = _showPaid ? paid : unpaid;
+            final total = visible.fold<int>(
+              0,
+              (sum, bill) => sum + bill.amount,
+            );
             return ListView(
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.lg,
-                AppSpacing.sm,
                 AppSpacing.lg,
-                AppSpacing.xxl,
+                AppSpacing.lg,
+                AppSizes.nav + AppSpacing.xl,
               ),
               children: [
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
                   children: [
-                    IconButton(
-                      onPressed: () => context.pop(),
-                      tooltip: 'Kembali',
-                      icon: const Icon(Icons.arrow_back_ios_new_rounded),
-                    ),
-                    Expanded(
+                    const Expanded(
                       child: Text('Tagihan', style: AppTextStyles.screenTitle),
                     ),
+                    Text(formatBulanTahun(today), style: AppTextStyles.small),
                   ],
                 ),
-                const SizedBox(height: AppSpacing.xs),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _SummaryCard(
-                        label: 'Belum dibayar',
-                        amount: unpaidTotal,
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Expanded(
-                      child: _SummaryCard(
-                        label: 'Sudah lunas',
-                        amount: paidTotal,
-                        muted: true,
-                      ),
-                    ),
-                  ],
+                const SizedBox(height: AppSpacing.md),
+                AppSegmentedTabs(
+                  labels: const ['Belum lunas', 'Lunas'],
+                  selectedIndex: _showPaid ? 1 : 0,
+                  onSelected: (index) => setState(() => _showPaid = index == 1),
                 ),
-                const SizedBox(height: AppSpacing.lg),
-                if (items.isEmpty)
-                  const _EmptyBills()
+                const SizedBox(height: AppSpacing.sm),
+                _SummaryCard(
+                  total: total,
+                  label: _showPaid ? 'Sudah lunas' : 'Belum lunas',
+                  lateCount: _showPaid ? null : lateCount,
+                  paidCount: _showPaid ? paid.length : null,
+                ),
+                const SizedBox(height: AppSpacing.md),
+                if (visible.isEmpty)
+                  _EmptyBills(paid: _showPaid)
                 else
-                  for (final bill in [...unpaid, ...paid]) ...[
-                    _BillRow(
+                  for (final bill in visible) ...[
+                    _BillCard(
                       bill: bill,
+                      today: today,
                       onPaid: () => _markPaid(ref, bill),
                       onDelete: () => _delete(ref, bill),
+                      onEdit: () {
+                        final id = bill.id;
+                        if (id != null) context.push('/bills/edit/$id');
+                      },
                     ),
                     const SizedBox(height: AppSpacing.xs),
                   ],
-                const SizedBox(height: AppSpacing.md),
-                OutlinedButton.icon(
-                  onPressed: () => _addBill(context, ref),
-                  icon: const Icon(Icons.add_rounded),
-                  label: const Text('Tambah tagihan'),
-                ),
               ],
             );
           },
@@ -97,163 +122,299 @@ class BillsView extends ConsumerWidget {
   Future<void> _markPaid(WidgetRef ref, Bill bill) async {
     final id = bill.id;
     if (id == null) return;
-    await ref.read(billRepositoryProvider).markPaid(id, DateTime.now());
+    final now = DateTime.now();
+    await ref.read(billRepositoryProvider).markPaid(id, now);
+    await ref.read(expenseRepositoryProvider).addExpense(
+      Expense(
+        date: dateOnly(now),
+        amount: bill.amount,
+        category: ExpenseCategories.kebutuhanHarian,
+        note: bill.name,
+        createdAt: now,
+      ),
+    );
     ref.invalidate(billsProvider);
+    ref.invalidate(allExpensesProvider);
+    await ref.read(notificationSettingsProvider.notifier).syncSchedules();
   }
 
   Future<void> _delete(WidgetRef ref, Bill bill) async {
     final id = bill.id;
     if (id == null) return;
+    final context = this.context;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Hapus tagihan?'),
+        content: Text(
+          '${bill.name} · ${formatRupiah(bill.amount)} akan dihapus permanen.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Batal'),
+          ),
+          TextButton(
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.dangerStrong,
+            ),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
     await ref.read(billRepositoryProvider).delete(id);
     ref.invalidate(billsProvider);
+    await ref.read(notificationSettingsProvider.notifier).syncSchedules();
   }
+}
 
-  Future<void> _addBill(BuildContext context, WidgetRef ref) async {
-    final result = await showModalBottomSheet<Bill>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (context) => const _AddBillSheet(),
+class _AddBillButton extends StatelessWidget {
+  const _AddBillButton({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.primary,
+      elevation: AppSizes.addElevation,
+      borderRadius: BorderRadius.circular(AppRadii.pill),
+      child: InkWell(
+        onTap: onPressed,
+        borderRadius: BorderRadius.circular(AppRadii.pill),
+        child: SizedBox(
+          height: AppSizes.buttonSmall,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.add_rounded,
+                  color: AppColors.onPrimary,
+                  size: AppSizes.icon,
+                ),
+                const SizedBox(width: AppSpacing.xs),
+                Text('Tambah tagihan', style: AppTextStyles.buttonSmall),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
-    if (result == null) return;
-    await ref.read(billRepositoryProvider).add(result);
-    ref.invalidate(billsProvider);
   }
 }
 
 class _SummaryCard extends StatelessWidget {
   const _SummaryCard({
+    required this.total,
     required this.label,
-    required this.amount,
-    this.muted = false,
+    this.lateCount,
+    this.paidCount,
   });
 
+  final int total;
   final String label;
-  final int amount;
-  final bool muted;
+  final int? lateCount;
+  final int? paidCount;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.sm,
+      ),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(AppRadii.card),
         border: Border.all(color: AppColors.border),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Text(label, style: AppTextStyles.cardCaption),
-          const SizedBox(height: AppSpacing.xxs),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              formatRupiah(amount),
-              style: AppTextStyles.cardValue.copyWith(
-                color: muted ? AppColors.textMuted : AppColors.text,
-              ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: AppTextStyles.cardCaption),
+                const SizedBox(height: AppSpacing.xxs / 2),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    formatRupiah(total),
+                    style: AppTextStyles.cardValue,
+                  ),
+                ),
+              ],
             ),
           ),
+          const SizedBox(width: AppSpacing.xs),
+          if (lateCount != null && lateCount! > 0)
+            _Badge(
+              text: '$lateCount terlewat',
+              background: AppColors.dangerSoft,
+              foreground: AppColors.danger,
+            )
+          else if (paidCount != null)
+            _Badge(
+              text: '$paidCount lunas',
+              background: AppColors.primarySoft,
+              foreground: AppColors.primaryDark,
+            ),
         ],
       ),
     );
   }
 }
 
-class _BillRow extends StatelessWidget {
-  const _BillRow({
-    required this.bill,
-    required this.onPaid,
-    required this.onDelete,
+class _Badge extends StatelessWidget {
+  const _Badge({
+    required this.text,
+    required this.background,
+    required this.foreground,
   });
 
-  final Bill bill;
-  final VoidCallback onPaid;
-  final VoidCallback onDelete;
+  final String text;
+  final Color background;
+  final Color foreground;
 
   @override
   Widget build(BuildContext context) {
-    final today = dateOnly(DateTime.now());
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.sm,
+        vertical: AppSpacing.xs / 2,
+      ),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(AppRadii.button),
+      ),
+      child: Text(
+        text,
+        style: AppTextStyles.smallStrong.copyWith(color: foreground),
+      ),
+    );
+  }
+}
+
+class _BillCard extends StatelessWidget {
+  const _BillCard({
+    required this.bill,
+    required this.today,
+    required this.onPaid,
+    required this.onDelete,
+    required this.onEdit,
+  });
+
+  final Bill bill;
+  final DateTime today;
+  final VoidCallback onPaid;
+  final VoidCallback onDelete;
+  final VoidCallback onEdit;
+
+  @override
+  Widget build(BuildContext context) {
     final days = bill.dueDate.difference(today).inDays;
     final late = !bill.paid && days < 0;
     final status = bill.paid
         ? 'Lunas'
-        : late
-        ? 'Terlambat ${-days} hari'
+        : days < 0
+        ? 'Terlewat'
         : days == 0
-        ? 'Jatuh tempo hari ini'
+        ? 'Hari ini'
         : 'H-$days';
-    final statusColor = bill.paid
+    final statusBg = bill.paid
+        ? AppColors.primarySoft
+        : late
+        ? AppColors.dangerSoft
+        : days <= 3
+        ? AppColors.warningBg
+        : AppColors.infoSoft;
+    final statusFg = bill.paid
         ? AppColors.primaryDark
         : late
         ? AppColors.danger
         : days <= 3
         ? AppColors.warningText
-        : AppColors.textMuted;
+        : AppColors.info;
 
     return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
+      padding: const EdgeInsets.all(AppSpacing.sm + AppSpacing.xxs),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(AppRadii.card),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(
+          color: late ? AppColors.dangerBorder : AppColors.border,
+        ),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: Text(bill.name, style: AppTextStyles.cardHeading),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(bill.name, style: AppTextStyles.cardTitle),
+                    const SizedBox(height: AppSpacing.xxs / 2),
+                    Text(
+                      bill.paid
+                          ? 'Lunas ${formatTanggalBulan(bill.paidDate ?? bill.dueDate)}'
+                          : 'Jatuh tempo ${formatTanggalBulan(bill.dueDate)}'
+                                '${bill.monthlyRecurring ? ' · tiap bulan' : ''}',
+                      style: AppTextStyles.small,
+                    ),
+                  ],
+                ),
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.xs,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: statusColor.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(AppRadii.pill),
-                ),
-                child: Text(
-                  status,
-                  style: AppTextStyles.small.copyWith(
-                    color: statusColor,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+              const SizedBox(width: AppSpacing.xs),
+              _Badge(text: status, background: statusBg, foreground: statusFg),
+              PopupMenuButton<String>(
+                tooltip: 'Aksi tagihan',
+                padding: EdgeInsets.zero,
+                iconSize: AppSizes.iconSmall,
+                onSelected: (value) {
+                  if (value == 'edit') onEdit();
+                  if (value == 'delete') onDelete();
+                },
+                itemBuilder: (context) => const [
+                  PopupMenuItem(value: 'edit', child: Text('Ubah tagihan')),
+                  PopupMenuItem(value: 'delete', child: Text('Hapus tagihan')),
+                ],
               ),
             ],
-          ),
-          const SizedBox(height: AppSpacing.xxs),
-          Text(
-            bill.paid
-                ? 'Dibayar ${formatTanggalSingkat(bill.paidDate ?? bill.dueDate)}'
-                : 'Jatuh tempo ${formatTanggalSingkat(bill.dueDate)} · '
-                      '${formatRupiah(bill.amount)}',
-            style: AppTextStyles.bodyMuted,
           ),
           const SizedBox(height: AppSpacing.xs),
           Row(
             children: [
-              if (!bill.paid)
-                TextButton(
-                  onPressed: onPaid,
-                  style: TextButton.styleFrom(padding: EdgeInsets.zero),
-                  child: const Text('Tandai lunas'),
+              Expanded(
+                child: Text(
+                  formatRupiah(bill.amount),
+                  style: AppTextStyles.amountLarge,
                 ),
-              const Spacer(),
-              PopupMenuButton<String>(
-                tooltip: 'Aksi tagihan',
-                onSelected: (value) {
-                  if (value == 'delete') onDelete();
-                },
-                itemBuilder: (context) => const [
-                  PopupMenuItem(value: 'delete', child: Text('Hapus')),
-                ],
               ),
+              if (!bill.paid)
+                SizedBox(
+                  width: AppSizes.billAction,
+                  height: AppSizes.tapTarget,
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(AppSizes.tapTarget),
+                      backgroundColor: AppColors.primarySoft,
+                      foregroundColor: AppColors.primaryDark,
+                      textStyle: AppTextStyles.smallStrong.copyWith(
+                        color: AppColors.primaryDark,
+                      ),
+                    ),
+                    onPressed: onPaid,
+                    child: const Text('Tandai lunas'),
+                  ),
+                ),
             ],
           ),
         ],
@@ -263,7 +424,9 @@ class _BillRow extends StatelessWidget {
 }
 
 class _EmptyBills extends StatelessWidget {
-  const _EmptyBills();
+  const _EmptyBills({required this.paid});
+
+  final bool paid;
 
   @override
   Widget build(BuildContext context) {
@@ -282,126 +445,18 @@ class _EmptyBills extends StatelessWidget {
             color: AppColors.textFaint,
           ),
           const SizedBox(height: AppSpacing.sm),
-          Text('Belum ada tagihan.', style: AppTextStyles.sectionTitle),
+          Text(
+            paid ? 'Belum ada tagihan lunas.' : 'Tidak ada tagihan bulan ini.',
+            textAlign: TextAlign.center,
+            style: AppTextStyles.sectionTitle,
+          ),
           const SizedBox(height: AppSpacing.xxs),
           Text(
-            'Tambahkan tagihan agar jatuh temponya tidak terlewat.',
+            paid
+                ? 'Tagihan yang sudah dibayar akan muncul di sini.'
+                : 'Tambahkan tagihan agar jatuh temponya tidak terlewat.',
             textAlign: TextAlign.center,
             style: AppTextStyles.bodyMuted,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _AddBillSheet extends StatefulWidget {
-  const _AddBillSheet();
-
-  @override
-  State<_AddBillSheet> createState() => _AddBillSheetState();
-}
-
-class _AddBillSheetState extends State<_AddBillSheet> {
-  final _nameController = TextEditingController();
-  final _amountController = TextEditingController();
-  DateTime _dueDate = dateOnly(DateTime.now());
-  bool _monthly = true;
-
-  @override
-  void dispose() {
-    _nameController.dispose();
-    _amountController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _pickDate() async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _dueDate,
-      firstDate: DateTime(2020),
-      lastDate: DateTime(2100),
-    );
-    if (picked != null) setState(() => _dueDate = picked);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final amount =
-        int.tryParse(
-          _amountController.text.replaceAll(RegExp(r'[^0-9]'), ''),
-        ) ??
-        0;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        AppSpacing.xs,
-        AppSpacing.lg,
-        AppSpacing.xl + MediaQuery.of(context).viewInsets.bottom,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Tambah tagihan', style: AppTextStyles.screenTitle),
-          const SizedBox(height: AppSpacing.md),
-          TextField(
-            controller: _nameController,
-            onChanged: (_) => setState(() {}),
-            decoration: const InputDecoration(
-              labelText: 'Nama tagihan',
-              hintText: 'Listrik token',
-            ),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          TextField(
-            controller: _amountController,
-            keyboardType: TextInputType.number,
-            inputFormatters: const [RupiahInputFormatter()],
-            onChanged: (_) => setState(() {}),
-            decoration: const InputDecoration(
-              labelText: 'Nominal',
-              prefixText: 'Rp ',
-            ),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          InkWell(
-            onTap: _pickDate,
-            borderRadius: BorderRadius.circular(AppRadii.card),
-            child: InputDecorator(
-              decoration: const InputDecoration(labelText: 'Jatuh tempo'),
-              child: Row(
-                children: [
-                  Expanded(child: Text(formatTanggalSingkat(_dueDate))),
-                  const Icon(Icons.calendar_month_rounded),
-                ],
-              ),
-            ),
-          ),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text('Ulangi setiap bulan'),
-            value: _monthly,
-            onChanged: (value) => setState(() => _monthly = value),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          SizedBox(
-            width: double.infinity,
-            height: AppSizes.button,
-            child: FilledButton(
-              onPressed: amount <= 0 || _nameController.text.trim().isEmpty
-                  ? null
-                  : () => Navigator.of(context).pop(
-                      Bill(
-                        name: _nameController.text.trim(),
-                        amount: amount,
-                        dueDate: _dueDate,
-                        monthlyRecurring: _monthly,
-                        paid: false,
-                      ),
-                    ),
-              child: const Text('Simpan tagihan'),
-            ),
           ),
         ],
       ),

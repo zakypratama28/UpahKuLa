@@ -7,6 +7,7 @@ import '../../../app/theme/app_sizes.dart';
 import '../../../app/theme/app_text.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../viewmodel/auth_viewmodel.dart';
+import 'widgets/auth_field.dart';
 
 class RegisterView extends ConsumerStatefulWidget {
   const RegisterView({super.key});
@@ -19,21 +20,34 @@ class _RegisterViewState extends ConsumerState<RegisterView> {
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _confirmController = TextEditingController();
   bool _consent = false;
+  String? _passwordError;
+  String? _confirmError;
 
   @override
   void dispose() {
     _nameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
+    _confirmController.dispose();
     super.dispose();
   }
 
   Future<void> _submit() async {
     FocusScope.of(context).unfocus();
+    setState(() {
+      _passwordError = _passwordController.text.length < 6
+          ? 'Kata sandi minimal 6 karakter.'
+          : null;
+      _confirmError = _confirmController.text != _passwordController.text
+          ? 'Ulangi kata sandi dengan benar.'
+          : null;
+    });
     if (_nameController.text.trim().isEmpty ||
         _emailController.text.trim().isEmpty ||
-        _passwordController.text.length < 6) {
+        _passwordError != null ||
+        _confirmError != null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Isi nama, email, dan kata sandi minimal 6 karakter.'),
@@ -55,92 +69,121 @@ class _RegisterViewState extends ConsumerState<RegisterView> {
           password: _passwordController.text,
         );
     if (!mounted) return;
-    if (ok) {
-      context.go('/setup');
-    }
+    if (ok) context.go('/setup');
   }
 
   @override
   Widget build(BuildContext context) {
     final auth = ref.watch(authControllerProvider);
     return Scaffold(
+      backgroundColor: AppColors.surface,
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.xl,
+            AppSpacing.md,
+            AppSpacing.xl,
+            AppSpacing.xxl,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               IconButton(
                 onPressed: () => context.go('/cover'),
-                icon: const Icon(Icons.arrow_back_ios_new_rounded),
+                tooltip: 'Kembali',
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(
-                  minWidth: AppSizes.tapTarget,
-                  minHeight: AppSizes.tapTarget,
+                  minWidth: AppSizes.iconButton,
+                  minHeight: AppSizes.iconButton,
                 ),
+                icon: const Icon(Icons.chevron_left_rounded),
               ),
-              const SizedBox(height: 12),
-              Text('Buat akun', style: AppTextStyles.screenTitle),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.sm),
+              const Text('Buat akun', style: AppTextStyles.onboardingHeadline),
+              const SizedBox(height: AppSpacing.xs),
               Text(
-                'Akun hanya tersimpan di ponselmu. Tidak ada data keuangan '
-                'yang dikirim ke server.',
-                style: AppTextStyles.body.copyWith(color: AppColors.textMuted),
+                'Akun hanya disimpan di HP ini. Tidak ada data yang dikirim '
+                'ke server.',
+                style: AppTextStyles.body.copyWith(color: AppColors.textBody),
               ),
-              const SizedBox(height: 28),
-              _Field(
-                controller: _nameController,
+              const SizedBox(height: AppSpacing.xl),
+              LabeledTextField(
                 label: 'Nama panggilan',
+                controller: _nameController,
                 hint: 'Contoh: Dimas',
+                textInputAction: TextInputAction.next,
               ),
-              const SizedBox(height: 18),
-              _Field(
-                controller: _emailController,
+              const SizedBox(height: AppSpacing.md + AppSpacing.xxs),
+              LabeledTextField(
                 label: 'Email',
+                controller: _emailController,
                 hint: 'nama@email.com',
                 keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.next,
               ),
-              const SizedBox(height: 18),
-              _Field(
-                controller: _passwordController,
+              const SizedBox(height: AppSpacing.md + AppSpacing.xxs),
+              PasswordField(
                 label: 'Kata sandi',
-                hint: '',
-                obscureText: true,
+                controller: _passwordController,
+                textInputAction: TextInputAction.next,
+                errorText: _passwordError,
                 helperText:
-                    'Gunakan huruf dan angka. Kata sandi disimpan terenkripsi '
+                    'Gunakan huruf dan angka. Kata sandi disimpan sebagai hash '
                     'di perangkat.',
+                onChanged: (_) {
+                  if (_passwordError != null) {
+                    setState(() => _passwordError = null);
+                  }
+                  if (auth.error != null) auth.clearError();
+                },
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: AppSpacing.md + AppSpacing.xxs),
+              PasswordField(
+                label: 'Ulangi kata sandi',
+                controller: _confirmController,
+                textInputAction: TextInputAction.done,
+                errorText: _confirmError,
+                onChanged: (_) {
+                  if (_confirmError != null) {
+                    setState(() => _confirmError = null);
+                  }
+                },
+              ),
+              const SizedBox(height: AppSpacing.md),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Checkbox(
                     value: _consent,
-                    onChanged: (v) => setState(() => _consent = v ?? false),
+                    onChanged: (value) =>
+                        setState(() => _consent = value ?? false),
                   ),
                   Expanded(
-                    child: Text(
-                      'Saya setuju dengan kebijakan privasi. Data hanya '
-                      'diproses di perangkat sesuai UU PDP No. 27 Tahun 2022.',
-                      style: AppTextStyles.small,
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: AppSpacing.sm),
+                      child: Text(
+                        'Saya setuju dengan kebijakan privasi. Data hanya '
+                        'diproses di perangkat sesuai UU PDP No. 27 Tahun 2022.',
+                        style: AppTextStyles.small,
+                      ),
                     ),
                   ),
                 ],
               ),
               if (auth.error != null) ...[
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpacing.sm),
                 Text(
                   auth.error!,
                   style: AppTextStyles.small.copyWith(color: AppColors.danger),
                 ),
               ],
-              const SizedBox(height: 18),
+              const SizedBox(height: AppSpacing.lg),
               PrimaryButton(
                 label: 'Daftar',
                 isLoading: auth.loading,
                 onPressed: _submit,
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.md),
               Center(
                 child: TextButton(
                   onPressed: () => context.go('/login'),
@@ -151,46 +194,6 @@ class _RegisterViewState extends ConsumerState<RegisterView> {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _Field extends StatelessWidget {
-  const _Field({
-    required this.controller,
-    required this.label,
-    this.hint = '',
-    this.keyboardType,
-    this.obscureText = false,
-    this.helperText,
-  });
-
-  final TextEditingController controller;
-  final String label;
-  final String hint;
-  final TextInputType? keyboardType;
-  final bool obscureText;
-  final String? helperText;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: AppTextStyles.label),
-        const SizedBox(height: 8),
-        TextField(
-          controller: controller,
-          keyboardType: keyboardType,
-          obscureText: obscureText,
-          style: AppTextStyles.input,
-          decoration: InputDecoration(
-            hintText: hint,
-            helperText: helperText,
-            helperMaxLines: 2,
-          ),
-        ),
-      ],
     );
   }
 }

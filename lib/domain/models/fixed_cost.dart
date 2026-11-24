@@ -16,4 +16,5 @@ abstract final class FixedCostTypes {
   static const kos = 'kos';
   static const kiriman = 'kiriman';
   static const cicilan = 'cicilan';
+  static const lainnya = 'lainnya';
 }

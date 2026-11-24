@@ -8,17 +8,13 @@ class AppBottomNav extends StatelessWidget {
   const AppBottomNav({
     super.key,
     required this.currentIndex,
-    required this.onHome,
-    required this.onHistory,
-    required this.onLegality,
-    required this.onProfile,
+    required this.onSelect,
+    required this.onAdd,
   });
 
   final int currentIndex;
-  final VoidCallback onHome;
-  final VoidCallback onHistory;
-  final VoidCallback onLegality;
-  final VoidCallback onProfile;
+  final ValueChanged<int> onSelect;
+  final VoidCallback onAdd;
 
   @override
   Widget build(BuildContext context) {
@@ -34,38 +30,68 @@ class AppBottomNav extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
             child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Expanded(
                   child: _NavItem(
                     label: 'Beranda',
                     icon: Icons.home_rounded,
                     selected: currentIndex == 0,
-                    onTap: onHome,
+                    onTap: () => onSelect(0),
                   ),
                 ),
                 Expanded(
                   child: _NavItem(
                     label: 'Riwayat',
-                    icon: Icons.receipt_long_rounded,
+                    icon: Icons.list_alt_rounded,
                     selected: currentIndex == 1,
-                    onTap: onHistory,
+                    onTap: () => onSelect(1),
                   ),
                 ),
-                const SizedBox(width: AppSizes.addButton),
-                Expanded(
-                  child: _NavItem(
-                    label: 'Cek pinjol',
-                    icon: Icons.verified_user_rounded,
-                    selected: false,
-                    onTap: onLegality,
+                SizedBox(
+                  width: AppSizes.addButton + AppSpacing.sm,
+                  child: Center(
+                    child: Transform.translate(
+                      offset: const Offset(0, -AppSpacing.md),
+                      child: Semantics(
+                        button: true,
+                        label: 'Catat pengeluaran',
+                        child: Material(
+                          color: AppColors.primary,
+                          shape: const CircleBorder(),
+                          elevation: AppSizes.addElevation,
+                          child: InkWell(
+                            onTap: onAdd,
+                            customBorder: const CircleBorder(),
+                            child: const SizedBox(
+                              width: AppSizes.addButton,
+                              height: AppSizes.addButton,
+                              child: Icon(
+                                Icons.add_rounded,
+                                size: AppSizes.iconLarge,
+                                color: AppColors.onPrimary,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
                 ),
                 Expanded(
                   child: _NavItem(
-                    label: 'Profil',
-                    icon: Icons.person_rounded,
+                    label: 'Tagihan',
+                    icon: Icons.calendar_month_rounded,
                     selected: currentIndex == 2,
-                    onTap: onProfile,
+                    onTap: () => onSelect(2),
+                  ),
+                ),
+                Expanded(
+                  child: _NavItem(
+                    label: 'Akun',
+                    icon: Icons.person_rounded,
+                    selected: currentIndex == 3,
+                    onTap: () => onSelect(3),
                   ),
                 ),
               ],
@@ -115,6 +141,7 @@ class _NavItem extends StatelessWidget {
               Text(
                 label,
                 maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: AppTextStyles.nav.copyWith(color: color),
               ),
             ],

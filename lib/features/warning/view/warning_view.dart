@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -5,13 +7,10 @@ import 'package:go_router/go_router.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_sizes.dart';
 import '../../../app/theme/app_text.dart';
-import '../../../core/date/calendar.dart';
 import '../../../core/format/rupiah.dart';
 import '../../../core/format/tanggal.dart';
-import '../../../core/widgets/primary_button.dart';
-import '../../../data/providers.dart';
-import '../../../domain/calculators/runout_forecast.dart';
-import '../../../domain/models/expense.dart';
+import '../../../core/widgets/app_layout.dart';
+import '../../../domain/calculators/seven_day_spending.dart';
 import '../../home/viewmodel/home_viewmodel.dart';
 
 class WarningView extends ConsumerWidget {
@@ -20,8 +19,6 @@ class WarningView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final home = ref.watch(homeViewModelProvider);
-    final expenses = ref.watch(allExpensesProvider).value ?? const [];
-    final now = ref.watch(nowProvider)();
 
     return Scaffold(
       body: SafeArea(
@@ -30,14 +27,6 @@ class WarningView extends ConsumerWidget {
           error: (error, stackTrace) =>
               const Center(child: Text('Peringatan belum bisa dihitung.')),
           data: (state) {
-            final recent = _recentSpending(expenses, now);
-            final forecast = calculateRunoutForecast(
-              today: dateOnly(now),
-              nextPayday: state.cycle.nextPayday,
-              remainingBudget: state.plan.remainingBudget,
-              dailyLimit: state.plan.dailyLimit,
-              recentSpending: recent,
-            );
             return ListView(
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.lg,
@@ -46,58 +35,65 @@ class WarningView extends ConsumerWidget {
                 AppSpacing.xxl,
               ),
               children: [
-                Row(
-                  children: [
-                    IconButton(
-                      onPressed: () => context.pop(),
-                      tooltip: 'Kembali',
-                      icon: const Icon(Icons.arrow_back_ios_new_rounded),
-                    ),
-                    Expanded(
-                      child: Text(
-                        'Peringatan dini',
-                        style: AppTextStyles.screenTitle,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                _WarningCard(forecast: forecast, state: state),
-                const SizedBox(height: AppSpacing.lg),
-                Text(
-                  '3 langkah yang bisa kamu coba',
-                  style: AppTextStyles.sectionTitle,
+                AppPageHeader(
+                  title: 'Peringatan dini',
+                  onBack: () => context.pop(),
                 ),
                 const SizedBox(height: AppSpacing.sm),
+                _WarningCard(state: state),
+                const SizedBox(height: AppSpacing.sm),
+                _SpendingChart(
+                  days: state.sevenDaySpending,
+                  dailyLimit: state.plan.dailyLimit,
+                ),
+                const SizedBox(height: AppSpacing.md),
+                const Text(
+                  'Tiga langkah yang disarankan',
+                  style: AppTextStyles.sectionTitle,
+                ),
+                const SizedBox(height: AppSpacing.xs),
                 _Step(
                   number: 1,
                   title: 'Kurangi belanja harian',
                   body:
-                      'Turun ke ${formatRupiah(state.plan.dailyLimit)} per hari '
+                      'Tahan di ${formatRupiah(state.plan.dailyLimit)} per hari '
                       'agar uang cukup sampai gajian.',
                 ),
                 _Step(
                   number: 2,
                   title: 'Tunda tagihan yang tidak mendesak',
-                  body: 'Tagihan tanpa denda bisa digeser setelah gajian.',
+                  body: 'Utamakan kos dan cicilan yang jatuh tempo lebih dulu.',
                 ),
                 _Step(
                   number: 3,
-                  title: 'Kalau terpaksa meminjam, cek dulu',
+                  title: 'Cek opsi pinjaman yang legal',
                   body:
-                      'Pastikan penyedia berizin OJK dan hitung biaya '
-                      'sebenarnya.',
+                      'Kalau terpaksa meminjam, cek legalitasnya dulu. Jangan '
+                      'pakai pinjaman untuk menutup pinjaman lain.',
                 ),
                 const SizedBox(height: AppSpacing.md),
-                OutlinedButton.icon(
-                  onPressed: () => context.push('/legality'),
-                  icon: const Icon(Icons.verified_user_rounded),
-                  label: const Text('Cek legalitas pinjaman'),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                PrimaryButton(
-                  label: 'Mengerti',
-                  onPressed: () => context.pop(),
+                Row(
+                  children: [
+                    Expanded(
+                      child: SizedBox(
+                        height: AppSizes.button,
+                        child: OutlinedButton(
+                          onPressed: () => context.go('/history'),
+                          child: const Text('Lihat riwayat'),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.xs),
+                    Expanded(
+                      child: SizedBox(
+                        height: AppSizes.button,
+                        child: FilledButton(
+                          onPressed: () => context.push('/legality'),
+                          child: const Text('Cek Legalitas'),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             );
@@ -106,33 +102,39 @@ class WarningView extends ConsumerWidget {
       ),
     );
   }
-
-  List<int> _recentSpending(List<Expense> expenses, DateTime now) {
-    final today = dateOnly(now);
-    return List<int>.generate(3, (index) {
-      final day = addDays(today, index - 2);
-      final key = toDateKey(day);
-      return expenses
-          .where((expense) => toDateKey(expense.date) == key)
-          .fold<int>(0, (sum, expense) => sum + expense.amount);
-    });
-  }
 }
 
 class _WarningCard extends StatelessWidget {
-  const _WarningCard({required this.forecast, required this.state});
+  const _WarningCard({required this.state});
 
-  final RunoutForecast forecast;
   final HomeState state;
 
   @override
   Widget build(BuildContext context) {
+    final forecast = state.forecast;
     final runout = forecast.estimatedRunout;
+    final title = runout == null
+        ? 'Uangmu masih aman sampai gajian'
+        : 'Uang diperkirakan habis ${formatTanggalBulan(runout)}';
+    final before = forecast.daysBeforePayday;
+    final body = runout == null
+        ? 'Rata-rata belanjamu masih di bawah batas harian. Pertahankan '
+              'sampai gajian berikutnya.'
+        : '${before <= 0
+                  ? 'Pada hari gajian'
+                  : before == 1
+                  ? 'Satu hari'
+                  : '$before hari'} '
+              'sebelum gajian ${formatTanggalBulan(state.cycle.nextPayday)}. '
+              'Rata-rata belanjamu ${formatRupiah(forecast.averageDailySpend)} '
+              'per hari, batas amannya '
+              '${formatRupiah(state.plan.dailyLimit)}.';
     return Container(
-      padding: const EdgeInsets.all(AppSpacing.lg),
+      padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
         color: AppColors.warningBg,
         borderRadius: BorderRadius.circular(AppRadii.hero),
+        border: Border.all(color: AppColors.warningBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -142,44 +144,211 @@ class _WarningCard extends StatelessWidget {
               const Icon(
                 Icons.warning_amber_rounded,
                 color: AppColors.warningText,
-                size: AppSizes.iconLarge,
+                size: AppSizes.icon,
               ),
               const SizedBox(width: AppSpacing.xs),
-              Text(
-                'PERKIRAAN',
-                style: AppTextStyles.label.copyWith(
-                  color: AppColors.warningText,
-                  letterSpacing: 0.8,
+              Expanded(
+                child: Text(
+                  'Perlu perhatian',
+                  style: AppTextStyles.smallStrong.copyWith(
+                    color: AppColors.warningText,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(title, style: AppTextStyles.warningTitle),
+          const SizedBox(height: AppSpacing.xs),
+          Text(body, style: AppTextStyles.warning),
+        ],
+      ),
+    );
+  }
+}
+
+class _SpendingChart extends StatelessWidget {
+  const _SpendingChart({required this.days, required this.dailyLimit});
+
+  final List<DailySpending> days;
+  final int dailyLimit;
+
+  @override
+  Widget build(BuildContext context) {
+    final maxAmount = days.fold<int>(
+      dailyLimit,
+      (max, day) => math.max(max, day.amount),
+    );
+    final safeMax = maxAmount <= 0 ? 1 : maxAmount;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.sm + AppSpacing.xxs,
+        AppSpacing.sm + AppSpacing.xxs,
+        AppSpacing.sm + AppSpacing.xxs,
+        AppSpacing.sm,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadii.card),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              const Expanded(
+                flex: 3,
+                child: Text(
+                  'Belanja 7 hari terakhir',
+                  style: AppTextStyles.cardHeading,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.xs),
+              Flexible(
+                flex: 2,
+                child: Text(
+                  'dalam ribu rupiah',
+                  textAlign: TextAlign.right,
+                  style: AppTextStyles.small,
                 ),
               ),
             ],
           ),
           const SizedBox(height: AppSpacing.sm),
-          Text(
-            runout == null
-                ? 'Uangmu masih aman sampai gajian'
-                : 'Uangmu diperkirakan habis '
-                      '${formatTanggalSingkat(runout)}',
-            style: AppTextStyles.screenTitle.copyWith(
-              color: AppColors.warningText,
+          SizedBox(
+            height: AppSizes.chart,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final chartHeight = constraints.maxHeight - 26;
+                final lineY = dailyLimit <= 0
+                    ? 0.0
+                    : (dailyLimit / safeMax * chartHeight).clamp(
+                        0.0,
+                        chartHeight,
+                      );
+                return Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: lineY,
+                      child: const _DashedLine(),
+                    ),
+                    if (dailyLimit > 0)
+                      Positioned(
+                        right: 0,
+                        bottom: lineY + 2,
+                        child: Container(
+                          color: AppColors.surface,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.xxs,
+                          ),
+                          child: Text(
+                            'batas ${dailyLimit ~/ 1000}',
+                            style: AppTextStyles.nav.copyWith(
+                              color: AppColors.primaryDark,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                    Align(
+                      alignment: Alignment.bottomLeft,
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: days
+                            .map(
+                              (day) => Expanded(
+                                child: Semantics(
+                                  label:
+                                      '${formatTanggalBulan(day.date)}, '
+                                      '${formatRupiah(day.amount)}',
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 2,
+                                    ),
+                                    child: Column(
+                                      mainAxisAlignment: MainAxisAlignment.end,
+                                      children: [
+                                        Container(
+                                          height: day.amount <= 0
+                                              ? AppSpacing.xxs
+                                              : (day.amount /
+                                                        safeMax *
+                                                        chartHeight)
+                                                    .clamp(
+                                                      AppSpacing.xxs,
+                                                      chartHeight,
+                                                    ),
+                                          decoration: BoxDecoration(
+                                            color: day.amount > dailyLimit
+                                                ? AppColors.chartOver
+                                                : AppColors.primary,
+                                            borderRadius:
+                                                const BorderRadius.vertical(
+                                                  top: Radius.circular(
+                                                    AppSpacing.xxs,
+                                                  ),
+                                                ),
+                                          ),
+                                        ),
+                                        const SizedBox(height: AppSpacing.xxs),
+                                        Text(
+                                          '${day.date.day}',
+                                          style: AppTextStyles.nav,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            )
+                            .toList(growable: false),
+                      ),
+                    ),
+                  ],
+                );
+              },
             ),
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            runout == null
-                ? 'Rata-rata belanjamu masih di bawah batas harian. '
-                      'Pertahankan sampai gajian.'
-                : 'Itu ${forecast.daysBeforePayday} hari sebelum gajian '
-                      '${formatTanggalSingkat(state.cycle.nextPayday)}. '
-                      'Dihitung dari rata-rata belanja 3 hari terakhir: '
-                      '${formatRupiah(forecast.averageDailySpend)} per hari, '
-                      'di atas batas ${formatRupiah(state.plan.dailyLimit)}.',
-            style: AppTextStyles.warning,
           ),
         ],
       ),
     );
   }
+}
+
+class _DashedLine extends StatelessWidget {
+  const _DashedLine();
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: AppSizes.stroke,
+      width: double.infinity,
+      child: CustomPaint(painter: _DashedLinePainter()),
+    );
+  }
+}
+
+class _DashedLinePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = AppColors.primary
+      ..strokeWidth = 2
+      ..strokeCap = StrokeCap.round;
+    const dash = 6.0;
+    const gap = 4.0;
+    var x = 0.0;
+    while (x < size.width) {
+      canvas.drawLine(Offset(x, 0), Offset(x + dash, 0), paint);
+      x += dash + gap;
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class _Step extends StatelessWidget {
@@ -192,7 +361,7 @@ class _Step extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+      padding: const EdgeInsets.only(bottom: AppSpacing.xs),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -200,15 +369,14 @@ class _Step extends StatelessWidget {
             width: AppSizes.step,
             height: AppSizes.step,
             alignment: Alignment.center,
-            decoration: BoxDecoration(
+            decoration: const BoxDecoration(
               color: AppColors.primarySoft,
-              borderRadius: BorderRadius.circular(AppRadii.pill),
+              shape: BoxShape.circle,
             ),
             child: Text(
               '$number',
-              style: AppTextStyles.label.copyWith(
+              style: AppTextStyles.smallStrong.copyWith(
                 color: AppColors.primaryDark,
-                fontWeight: FontWeight.w700,
               ),
             ),
           ),
@@ -218,7 +386,7 @@ class _Step extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(title, style: AppTextStyles.cardHeading),
-                const SizedBox(height: 2),
+                const SizedBox(height: AppSizes.stroke),
                 Text(body, style: AppTextStyles.bodyMuted),
               ],
             ),

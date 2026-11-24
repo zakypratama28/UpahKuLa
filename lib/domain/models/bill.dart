@@ -7,6 +7,7 @@ class Bill {
     required this.monthlyRecurring,
     required this.paid,
     this.paidDate,
+    this.reminderDays = 3,
   });
 
   final int? id;
@@ -16,4 +17,5 @@ class Bill {
   final bool monthlyRecurring;
   final bool paid;
   final DateTime? paidDate;
+  final int reminderDays;
 }

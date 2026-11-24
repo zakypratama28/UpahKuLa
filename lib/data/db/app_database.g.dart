@@ -1187,6 +1187,18 @@ class $BillsTable extends Bills with TableInfo<$BillsTable, BillRow> {
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _pengingatHariMeta = const VerificationMeta(
+    'pengingatHari',
+  );
+  @override
+  late final GeneratedColumn<int> pengingatHari = GeneratedColumn<int>(
+    'pengingat_hari',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(3),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1196,6 +1208,7 @@ class $BillsTable extends Bills with TableInfo<$BillsTable, BillRow> {
     ulangBulanan,
     lunas,
     tanggalLunas,
+    pengingatHari,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1260,6 +1273,15 @@ class $BillsTable extends Bills with TableInfo<$BillsTable, BillRow> {
         ),
       );
     }
+    if (data.containsKey('pengingat_hari')) {
+      context.handle(
+        _pengingatHariMeta,
+        pengingatHari.isAcceptableOrUnknown(
+          data['pengingat_hari']!,
+          _pengingatHariMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -1297,6 +1319,10 @@ class $BillsTable extends Bills with TableInfo<$BillsTable, BillRow> {
         DriftSqlType.int,
         data['${effectivePrefix}tanggal_lunas'],
       ),
+      pengingatHari: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}pengingat_hari'],
+      )!,
     );
   }
 
@@ -1314,6 +1340,9 @@ class BillRow extends DataClass implements Insertable<BillRow> {
   final bool ulangBulanan;
   final bool lunas;
   final int? tanggalLunas;
+
+  /// Pengingat dikirim H-sekian hari sebelum jatuh tempo.
+  final int pengingatHari;
   const BillRow({
     required this.id,
     required this.nama,
@@ -1322,6 +1351,7 @@ class BillRow extends DataClass implements Insertable<BillRow> {
     required this.ulangBulanan,
     required this.lunas,
     this.tanggalLunas,
+    required this.pengingatHari,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1335,6 +1365,7 @@ class BillRow extends DataClass implements Insertable<BillRow> {
     if (!nullToAbsent || tanggalLunas != null) {
       map['tanggal_lunas'] = Variable<int>(tanggalLunas);
     }
+    map['pengingat_hari'] = Variable<int>(pengingatHari);
     return map;
   }
 
@@ -1349,6 +1380,7 @@ class BillRow extends DataClass implements Insertable<BillRow> {
       tanggalLunas: tanggalLunas == null && nullToAbsent
           ? const Value.absent()
           : Value(tanggalLunas),
+      pengingatHari: Value(pengingatHari),
     );
   }
 
@@ -1365,6 +1397,7 @@ class BillRow extends DataClass implements Insertable<BillRow> {
       ulangBulanan: serializer.fromJson<bool>(json['ulangBulanan']),
       lunas: serializer.fromJson<bool>(json['lunas']),
       tanggalLunas: serializer.fromJson<int?>(json['tanggalLunas']),
+      pengingatHari: serializer.fromJson<int>(json['pengingatHari']),
     );
   }
   @override
@@ -1378,6 +1411,7 @@ class BillRow extends DataClass implements Insertable<BillRow> {
       'ulangBulanan': serializer.toJson<bool>(ulangBulanan),
       'lunas': serializer.toJson<bool>(lunas),
       'tanggalLunas': serializer.toJson<int?>(tanggalLunas),
+      'pengingatHari': serializer.toJson<int>(pengingatHari),
     };
   }
 
@@ -1389,6 +1423,7 @@ class BillRow extends DataClass implements Insertable<BillRow> {
     bool? ulangBulanan,
     bool? lunas,
     Value<int?> tanggalLunas = const Value.absent(),
+    int? pengingatHari,
   }) => BillRow(
     id: id ?? this.id,
     nama: nama ?? this.nama,
@@ -1397,6 +1432,7 @@ class BillRow extends DataClass implements Insertable<BillRow> {
     ulangBulanan: ulangBulanan ?? this.ulangBulanan,
     lunas: lunas ?? this.lunas,
     tanggalLunas: tanggalLunas.present ? tanggalLunas.value : this.tanggalLunas,
+    pengingatHari: pengingatHari ?? this.pengingatHari,
   );
   BillRow copyWithCompanion(BillsCompanion data) {
     return BillRow(
@@ -1413,6 +1449,9 @@ class BillRow extends DataClass implements Insertable<BillRow> {
       tanggalLunas: data.tanggalLunas.present
           ? data.tanggalLunas.value
           : this.tanggalLunas,
+      pengingatHari: data.pengingatHari.present
+          ? data.pengingatHari.value
+          : this.pengingatHari,
     );
   }
 
@@ -1425,7 +1464,8 @@ class BillRow extends DataClass implements Insertable<BillRow> {
           ..write('jatuhTempo: $jatuhTempo, ')
           ..write('ulangBulanan: $ulangBulanan, ')
           ..write('lunas: $lunas, ')
-          ..write('tanggalLunas: $tanggalLunas')
+          ..write('tanggalLunas: $tanggalLunas, ')
+          ..write('pengingatHari: $pengingatHari')
           ..write(')'))
         .toString();
   }
@@ -1439,6 +1479,7 @@ class BillRow extends DataClass implements Insertable<BillRow> {
     ulangBulanan,
     lunas,
     tanggalLunas,
+    pengingatHari,
   );
   @override
   bool operator ==(Object other) =>
@@ -1450,7 +1491,8 @@ class BillRow extends DataClass implements Insertable<BillRow> {
           other.jatuhTempo == this.jatuhTempo &&
           other.ulangBulanan == this.ulangBulanan &&
           other.lunas == this.lunas &&
-          other.tanggalLunas == this.tanggalLunas);
+          other.tanggalLunas == this.tanggalLunas &&
+          other.pengingatHari == this.pengingatHari);
 }
 
 class BillsCompanion extends UpdateCompanion<BillRow> {
@@ -1461,6 +1503,7 @@ class BillsCompanion extends UpdateCompanion<BillRow> {
   final Value<bool> ulangBulanan;
   final Value<bool> lunas;
   final Value<int?> tanggalLunas;
+  final Value<int> pengingatHari;
   const BillsCompanion({
     this.id = const Value.absent(),
     this.nama = const Value.absent(),
@@ -1469,6 +1512,7 @@ class BillsCompanion extends UpdateCompanion<BillRow> {
     this.ulangBulanan = const Value.absent(),
     this.lunas = const Value.absent(),
     this.tanggalLunas = const Value.absent(),
+    this.pengingatHari = const Value.absent(),
   });
   BillsCompanion.insert({
     this.id = const Value.absent(),
@@ -1478,6 +1522,7 @@ class BillsCompanion extends UpdateCompanion<BillRow> {
     this.ulangBulanan = const Value.absent(),
     this.lunas = const Value.absent(),
     this.tanggalLunas = const Value.absent(),
+    this.pengingatHari = const Value.absent(),
   }) : nama = Value(nama),
        nominal = Value(nominal),
        jatuhTempo = Value(jatuhTempo);
@@ -1489,6 +1534,7 @@ class BillsCompanion extends UpdateCompanion<BillRow> {
     Expression<bool>? ulangBulanan,
     Expression<bool>? lunas,
     Expression<int>? tanggalLunas,
+    Expression<int>? pengingatHari,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -1498,6 +1544,7 @@ class BillsCompanion extends UpdateCompanion<BillRow> {
       if (ulangBulanan != null) 'ulang_bulanan': ulangBulanan,
       if (lunas != null) 'lunas': lunas,
       if (tanggalLunas != null) 'tanggal_lunas': tanggalLunas,
+      if (pengingatHari != null) 'pengingat_hari': pengingatHari,
     });
   }
 
@@ -1509,6 +1556,7 @@ class BillsCompanion extends UpdateCompanion<BillRow> {
     Value<bool>? ulangBulanan,
     Value<bool>? lunas,
     Value<int?>? tanggalLunas,
+    Value<int>? pengingatHari,
   }) {
     return BillsCompanion(
       id: id ?? this.id,
@@ -1518,6 +1566,7 @@ class BillsCompanion extends UpdateCompanion<BillRow> {
       ulangBulanan: ulangBulanan ?? this.ulangBulanan,
       lunas: lunas ?? this.lunas,
       tanggalLunas: tanggalLunas ?? this.tanggalLunas,
+      pengingatHari: pengingatHari ?? this.pengingatHari,
     );
   }
 
@@ -1545,6 +1594,9 @@ class BillsCompanion extends UpdateCompanion<BillRow> {
     if (tanggalLunas.present) {
       map['tanggal_lunas'] = Variable<int>(tanggalLunas.value);
     }
+    if (pengingatHari.present) {
+      map['pengingat_hari'] = Variable<int>(pengingatHari.value);
+    }
     return map;
   }
 
@@ -1557,7 +1609,8 @@ class BillsCompanion extends UpdateCompanion<BillRow> {
           ..write('jatuhTempo: $jatuhTempo, ')
           ..write('ulangBulanan: $ulangBulanan, ')
           ..write('lunas: $lunas, ')
-          ..write('tanggalLunas: $tanggalLunas')
+          ..write('tanggalLunas: $tanggalLunas, ')
+          ..write('pengingatHari: $pengingatHari')
           ..write(')'))
         .toString();
   }
@@ -2206,6 +2259,7 @@ typedef $$BillsTableCreateCompanionBuilder = BillsCompanion Function({
   Value<bool> ulangBulanan,
   Value<bool> lunas,
   Value<int?> tanggalLunas,
+  Value<int> pengingatHari,
 });
 typedef $$BillsTableUpdateCompanionBuilder = BillsCompanion Function({
   Value<int> id,
@@ -2215,6 +2269,7 @@ typedef $$BillsTableUpdateCompanionBuilder = BillsCompanion Function({
   Value<bool> ulangBulanan,
   Value<bool> lunas,
   Value<int?> tanggalLunas,
+  Value<int> pengingatHari,
 });
 
 class $$BillsTableFilterComposer extends Composer<_$AppDatabase, $BillsTable> {
@@ -2257,6 +2312,11 @@ class $$BillsTableFilterComposer extends Composer<_$AppDatabase, $BillsTable> {
 
   ColumnFilters<int> get tanggalLunas => $composableBuilder(
     column: $table.tanggalLunas,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get pengingatHari => $composableBuilder(
+    column: $table.pengingatHari,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -2304,6 +2364,11 @@ class $$BillsTableOrderingComposer
     column: $table.tanggalLunas,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get pengingatHari => $composableBuilder(
+    column: $table.pengingatHari,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$BillsTableAnnotationComposer
@@ -2339,6 +2404,11 @@ class $$BillsTableAnnotationComposer
 
   GeneratedColumn<int> get tanggalLunas => $composableBuilder(
     column: $table.tanggalLunas,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get pengingatHari => $composableBuilder(
+    column: $table.pengingatHari,
     builder: (column) => column,
   );
 }
@@ -2378,6 +2448,7 @@ class $$BillsTableTableManager
                 Value<bool> ulangBulanan = const Value.absent(),
                 Value<bool> lunas = const Value.absent(),
                 Value<int?> tanggalLunas = const Value.absent(),
+                Value<int> pengingatHari = const Value.absent(),
               }) => BillsCompanion(
                 id: id,
                 nama: nama,
@@ -2386,6 +2457,7 @@ class $$BillsTableTableManager
                 ulangBulanan: ulangBulanan,
                 lunas: lunas,
                 tanggalLunas: tanggalLunas,
+                pengingatHari: pengingatHari,
               ),
           createCompanionCallback:
               ({
@@ -2396,6 +2468,7 @@ class $$BillsTableTableManager
                 Value<bool> ulangBulanan = const Value.absent(),
                 Value<bool> lunas = const Value.absent(),
                 Value<int?> tanggalLunas = const Value.absent(),
+                Value<int> pengingatHari = const Value.absent(),
               }) => BillsCompanion.insert(
                 id: id,
                 nama: nama,
@@ -2404,6 +2477,7 @@ class $$BillsTableTableManager
                 ulangBulanan: ulangBulanan,
                 lunas: lunas,
                 tanggalLunas: tanggalLunas,
+                pengingatHari: pengingatHari,
               ),
           withReferenceMapper: (p0) => p0
               .map(

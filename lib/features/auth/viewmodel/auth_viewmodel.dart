@@ -69,6 +69,28 @@ class AuthController extends ChangeNotifier {
     }
   }
 
+  Future<bool> resetPassword({
+    required String email,
+    required String newPassword,
+  }) async {
+    _loading = true;
+    _error = null;
+    notifyListeners();
+    try {
+      _user = await _ref
+          .read(authRepositoryProvider)
+          .resetPassword(email: email, newPassword: newPassword);
+      _loading = false;
+      notifyListeners();
+      return true;
+    } catch (e) {
+      _error = e.toString().replaceFirst('StateError: ', '');
+      _loading = false;
+      notifyListeners();
+      return false;
+    }
+  }
+
   Future<void> logout() async {
     await _ref.read(authRepositoryProvider).logout();
     _user = null;

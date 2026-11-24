@@ -49,7 +49,7 @@ abstract final class AppTheme {
     );
 
     final inputBorder = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(AppRadii.button),
+      borderRadius: BorderRadius.circular(AppRadii.field),
       borderSide: const BorderSide(color: AppColors.borderStrong),
     );
 
@@ -149,12 +149,15 @@ abstract final class AppTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           minimumSize: const Size.fromHeight(AppSizes.button),
-          foregroundColor: AppColors.text,
-          side: const BorderSide(color: AppColors.borderStrong),
+          foregroundColor: AppColors.textBody,
+          side: const BorderSide(
+            color: AppColors.borderStrong,
+            width: AppSizes.focusBorder,
+          ),
           textStyle: const TextStyle(
             fontSize: 16,
-            fontWeight: FontWeight.w600,
-            color: AppColors.text,
+            fontWeight: FontWeight.w700,
+            color: AppColors.textBody,
           ),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadii.button),
@@ -166,6 +169,37 @@ abstract final class AppTheme {
           foregroundColor: AppColors.primary,
           minimumSize: const Size(AppSizes.tapTarget, AppSizes.tapTarget),
           textStyle: AppTextStyles.link,
+        ),
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith((states) {
+          return states.contains(WidgetState.selected)
+              ? AppColors.onPrimary
+              : AppColors.textFaint;
+        }),
+        trackColor: WidgetStateProperty.resolveWith((states) {
+          return states.contains(WidgetState.selected)
+              ? AppColors.primary
+              : AppColors.borderStrong;
+        }),
+        trackOutlineColor: const WidgetStatePropertyAll(AppColors.transparent),
+      ),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: AppColors.surface,
+        surfaceTintColor: AppColors.transparent,
+        modalBackgroundColor: AppColors.surface,
+        modalBarrierColor: AppColors.scrim,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(AppRadii.sheet),
+          ),
+        ),
+      ),
+      dialogTheme: const DialogThemeData(
+        backgroundColor: AppColors.surface,
+        surfaceTintColor: AppColors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(AppRadii.hero)),
         ),
       ),
       snackBarTheme: SnackBarThemeData(

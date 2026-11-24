@@ -71,6 +71,23 @@ class LocalAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<User> resetPassword({
+    required String email,
+    required String newPassword,
+  }) async {
+    final normalizedEmail = email.trim().toLowerCase();
+    final row = await database.findUserByEmail(normalizedEmail);
+    if (row == null) {
+      throw StateError('Akun dengan email itu tidak ada di perangkat ini.');
+    }
+    final salt = _generateSalt();
+    final hash = _hashPassword(newPassword, salt);
+    await database.updateUserPassword(row.id, hash, salt);
+    await preferences.setInt(_currentUserIdKey, row.id);
+    return User(id: row.id, name: row.name, email: row.email);
+  }
+
+  @override
   Future<void> logout() async {
     await preferences.remove(_currentUserIdKey);
   }

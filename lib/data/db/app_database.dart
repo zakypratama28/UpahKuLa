@@ -12,7 +12,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -20,6 +20,9 @@ class AppDatabase extends _$AppDatabase {
     onUpgrade: (migrator, from, to) async {
       if (from < 2) {
         await migrator.createTable(users);
+      }
+      if (from < 3) {
+        await migrator.addColumn(bills, bills.pengingatHari);
       }
     },
   );
@@ -85,6 +88,10 @@ class AppDatabase extends _$AppDatabase {
     return into(bills).insert(bill);
   }
 
+  Future<void> updateBill(int id, BillsCompanion bill) {
+    return (update(bills)..where((row) => row.id.equals(id))).write(bill);
+  }
+
   Future<void> markBillPaid(int id, int paidDateKey) {
     return (update(bills)..where((row) => row.id.equals(id))).write(
       BillsCompanion(
@@ -116,6 +123,29 @@ class AppDatabase extends _$AppDatabase {
 
   Future<int> insertUser(UsersCompanion user) {
     return into(users).insert(user);
+  }
+
+  Future<void> updateUserPassword(int id, String passwordHash, String salt) {
+    return (update(users)..where((row) => row.id.equals(id))).write(
+      UsersCompanion(passwordHash: Value(passwordHash), salt: Value(salt)),
+    );
+  }
+
+  Future<void> clearFinancialData() {
+    return transaction(() async {
+      await delete(expenses).go();
+      await delete(bills).go();
+      await delete(fixedCosts).go();
+    });
+  }
+
+  Future<void> deleteAllData() {
+    return transaction(() async {
+      await delete(expenses).go();
+      await delete(bills).go();
+      await delete(fixedCosts).go();
+      await delete(users).go();
+    });
   }
 
   Future<void> replaceFixedCosts(List<FixedCostsCompanion> rows) {

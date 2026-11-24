@@ -13,6 +13,11 @@ class FakeSettingsRepository implements SettingsRepository {
     this.onboardingDone = false,
     this.payProfile,
     List<FixedCost>? fixedCosts,
+    this.notificationsEnabled = true,
+    this.billRemindersEnabled = true,
+    this.warningEnabled = true,
+    this.dailyReminderEnabled = true,
+    this.notificationPermissionAsked = false,
   }) : fixedCosts = fixedCosts ?? [];
 
   @override
@@ -22,6 +27,21 @@ class FakeSettingsRepository implements SettingsRepository {
   PayProfile? payProfile;
 
   List<FixedCost> fixedCosts;
+
+  @override
+  bool notificationsEnabled;
+
+  @override
+  bool billRemindersEnabled;
+
+  @override
+  bool warningEnabled;
+
+  @override
+  bool dailyReminderEnabled;
+
+  @override
+  bool notificationPermissionAsked;
 
   @override
   bool get setupComplete => payProfile != null;
@@ -44,6 +64,44 @@ class FakeSettingsRepository implements SettingsRepository {
   @override
   Future<void> saveFixedCosts(List<FixedCost> costs) async {
     fixedCosts = costs;
+  }
+
+  @override
+  Future<void> setNotificationsEnabled(bool value) async {
+    notificationsEnabled = value;
+  }
+
+  @override
+  Future<void> setBillRemindersEnabled(bool value) async {
+    billRemindersEnabled = value;
+  }
+
+  @override
+  Future<void> setWarningEnabled(bool value) async {
+    warningEnabled = value;
+  }
+
+  @override
+  Future<void> setDailyReminderEnabled(bool value) async {
+    dailyReminderEnabled = value;
+  }
+
+  @override
+  Future<void> setNotificationPermissionAsked(bool value) async {
+    notificationPermissionAsked = value;
+  }
+
+  @override
+  Future<void> clearPayProfile() async {
+    payProfile = null;
+  }
+
+  @override
+  Future<void> clearAll() async {
+    payProfile = null;
+    onboardingDone = false;
+    fixedCosts = [];
+    notificationPermissionAsked = false;
   }
 }
 
@@ -72,6 +130,19 @@ class FakeAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<User> resetPassword({
+    required String email,
+    required String newPassword,
+  }) async {
+    currentUserValue = User(
+      id: currentUserValue?.id ?? 1,
+      name: currentUserValue?.name ?? 'Pengguna',
+      email: email,
+    );
+    return currentUserValue!;
+  }
+
+  @override
   Future<void> logout() async {
     currentUserValue = null;
   }
@@ -92,6 +163,12 @@ class FakeBillRepository implements BillRepository {
   }
 
   @override
+  Future<void> update(Bill bill) async {
+    final index = bills.indexWhere((item) => item.id == bill.id);
+    if (index >= 0) bills[index] = bill;
+  }
+
+  @override
   Future<void> markPaid(int id, DateTime paidDate) async {
     final index = bills.indexWhere((bill) => bill.id == id);
     if (index < 0) return;
@@ -104,6 +181,7 @@ class FakeBillRepository implements BillRepository {
       monthlyRecurring: bill.monthlyRecurring,
       paid: true,
       paidDate: paidDate,
+      reminderDays: bill.reminderDays,
     );
   }
 

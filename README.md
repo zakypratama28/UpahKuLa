@@ -4,13 +4,11 @@ Aplikasi mobile Flutter untuk pekerja bergaji UMK di Batam. Aplikasi menghitung 
 
 README ini disusun dari dokumen `Mobile_App_Proposal_Upahku_Fahrurzaky.docx` dan materi Sesi 6 (Creational Pattern). Urutannya dari nol: alat, tampilan (front-end) dulu, lalu logika, database, dan fitur lanjutan. Dokumen proposal adalah sumber kebenaran; kalau README ini bertentangan dengan proposal, ikuti proposal.
 
-Desain UI (6 layar MVP): <https://claude.ai/artifact/CmaaMsNg97StkFQoxBDnbo>
-
 ---
 
 ## 0. Catatan penting sebelum mulai
 
-1. **Akun bersifat lokal.** Revisi desain menambahkan Cover, Daftar, Masuk, dan Profil/Logout, tetapi tidak memakai server maupun cadangan cloud. Akun dan data keuangan hanya tersimpan di perangkat. Alur baru: Splash, Cover, Daftar/Masuk, Onboarding, Setup, Beranda.
+1. **Akun bersifat lokal.** Revisi desain menambahkan Cover, Daftar, Masuk, Lupa kata sandi, dan Akun/Logout, tetapi tidak memakai server maupun cadangan cloud. Akun dan data keuangan hanya tersimpan di perangkat. Alur baru: Splash, Cover, Daftar/Masuk, Onboarding, Setup, Beranda.
 2. **Video YouTube tidak ikut dipakai.** Tiga tautan video tidak bisa saya buka, jadi README ini tidak mengikuti isinya. Kalau ada langkah di video yang ingin diikuti, sebutkan topiknya dan saya sesuaikan.
 3. **Versi paket tidak saya kunci.** Pakai `flutter pub add <paket>` supaya yang terpasang versi terbaru yang kompatibel, dan baca dokumentasi paketnya saat ada perintah yang berbeda dari yang tertulis di sini.
 4. **Angka UMK, JKP, dan kontak OJK** harus diverifikasi ke sumber resmi sebelum rilis (lihat Bagian 7 proposal). Nilai di README ini hanya nilai bawaan.
@@ -20,27 +18,17 @@ Desain UI (6 layar MVP): <https://claude.ai/artifact/CmaaMsNg97StkFQoxBDnbo>
 
 ## 1. Tool dan requirement
 
-### 1.1 Perangkat
-
-| Kebutuhan | Minimum | Catatan |
-|---|---|---|
-| Laptop | RAM 8 GB, disarankan 16 GB | Emulator Android memakan RAM besar |
-| Penyimpanan kosong | sekitar 20 GB | Flutter, Android SDK, emulator, cache Gradle |
-| Ponsel Android | opsional tapi sangat disarankan | Uji di HP asli lebih ringan daripada emulator |
-| Internet | untuk mengunduh SDK dan paket | Aplikasi sendiri berjalan offline |
-
 ### 1.2 Perangkat lunak
 
-| Tool | Untuk apa | Wajib? |
-|---|---|---|
-| **Antigravity IDE** | Editor utama dengan agen AI | Ya |
-| Ekstensi **Dart** dan **Flutter** (di Antigravity) | Highlight, debug, hot reload | Ya |
-| **Flutter SDK** (channel stable) | Framework dan Dart | Ya |
-| **Android Studio** | Android SDK, emulator, lisensi | Ya |
-| **Git** dan akun **GitHub** | Versi kode | Ya |
-| **Node.js LTS** | Menginstal skill agen (`npx`) dan Firebase CLI | Ya untuk Fase 6 |
-| **Figma** | Prototipe untuk presentasi | Disarankan |
-| **Firebase** (paket Spark, gratis) | Remote Config dan Crashlytics | Mulai Fase 6 |
+| Tool                                               | Untuk apa                                      | Wajib?          |
+| -------------------------------------------------- | ---------------------------------------------- | --------------- |
+| Ekstensi **Dart** dan **Flutter** (di Antigravity) | Highlight, debug, hot reload                   | Ya              |
+| **Flutter SDK** (channel stable)                   | Framework dan Dart                             | Ya              |
+| **Android Studio**                                 | Android SDK, emulator, lisensi                 | Ya              |
+| **Git** dan akun **GitHub**                        | Versi kode                                     | Ya              |
+| **Node.js LTS**                                    | Menginstal skill agen (`npx`) dan Firebase CLI | Ya untuk Fase 6 |
+| **Figma**                                          | Prototipe untuk presentasi                     | Disarankan      |
+| **Firebase** (paket Spark, gratis)                 | Remote Config dan Crashlytics                  | Mulai Fase 6    |
 
 Flutter punya jadwal rilis stabil sepanjang 2026 (3.41, 3.44, 3.47, dan 3.50 yang dijadwalkan November). Jangan mengunci angka versi; pasang stable terbaru lalu jalankan `flutter --version` dan catat hasilnya di proposal.
 
@@ -59,7 +47,7 @@ Pengembangan gratis. Publikasi ke Google Play butuh akun pengembang berbayar sek
 ### 2.1 Flutter dan Android
 
 1. Ikuti panduan resmi di <https://docs.flutter.dev/install> untuk sistem operasimu.
-2. Pasang Android Studio, buka sekali, lalu lewat **SDK Manager** pasang Android SDK, *Command-line Tools*, dan *Emulator*.
+2. Pasang Android Studio, buka sekali, lalu lewat **SDK Manager** pasang Android SDK, _Command-line Tools_, dan _Emulator_.
 3. Terima lisensi dan cek semuanya:
 
 ```bash
@@ -108,25 +96,25 @@ Jika perintah atau menu berbeda di versimu, ikuti <https://docs.flutter.dev/ai/a
 
 ### 3.1 Rilis 1 (MVP): empat story Must + alur akun lokal
 
-| Story | Isi |
-|---|---|
-| US-01 | Setup siklus gajian |
+| Story | Isi                                    |
+| ----- | -------------------------------------- |
+| US-01 | Setup siklus gajian                    |
 | US-02 | Anggaran otomatis dan Uang Aman Harian |
 | US-03 | Pencatat cepat (tiga ketukan, offline) |
-| US-06 | Cek Legalitas lewat kanal resmi OJK |
+| US-06 | Cek Legalitas lewat kanal resmi OJK    |
 
-Revisi desain menambahkan akun lokal (Cover, Daftar, Masuk, Profil/Logout), Riwayat/Ubah/Hapus, Tagihan, Peringatan dini, dan Notifikasi. Semua tetap offline dan tanpa server.
+Revisi desain menambahkan akun lokal (Cover, Daftar, Masuk, Lupa kata sandi, Akun/Logout), Riwayat/Ubah/Hapus, Tagihan, Peringatan dini, Notifikasi, Cek Legalitas lengkap, dan Kalkulator Biaya Pinjaman. Semua tetap offline dan tanpa server.
 
 ### 3.2 Rilis lanjutan
 
-| Fitur | Status |
-|---|---|
-| Peringatan dini | Diimplementasikan |
-| Pengingat tagihan | Diimplementasikan (daftar tagihan) |
-| Kalkulator biaya pinjaman | Placeholder |
-| Remote Config | Belum |
-| Panduan hak saat ditagih | Belum |
-| Ekspor ringkasan PDF | Belum |
+| Fitur                     | Status                             |
+| ------------------------- | ---------------------------------- |
+| Peringatan dini           | Diimplementasikan                  |
+| Pengingat tagihan         | Diimplementasikan (daftar tagihan) |
+| Kalkulator biaya pinjaman | Diimplementasikan                  |
+| Remote Config             | Belum                              |
+| Panduan hak saat ditagih  | Belum                              |
+| Ekspor ringkasan PDF      | Belum                              |
 
 ### 3.3 Tidak dibuat
 
@@ -140,37 +128,37 @@ Gaya: minimalis, profesional, dan hangat. Satu warna aksen (hijau teal) untuk ak
 
 ### 4.1 Token desain
 
-| Token | Nilai | Dipakai untuk |
-|---|---|---|
-| `primary` | `#0F766E` | Tombol utama, hero Beranda, item aktif |
-| `primarySoft` | `#E6F2F0` | Kartu pratinjau, ikon latar |
-| `primaryBorder` | `#BFDDD8` | Garis kartu pratinjau |
-| `background` | `#F6F7F4` | Latar layar |
-| `surface` | `#FFFFFF` | Kartu, input |
-| `border` | `#E3E7E0` / `#CBD2C8` | Garis kartu / garis input |
-| `text` | `#0F172A` | Teks utama |
-| `textMuted` | `#475569` | Teks sekunder |
-| `textFaint` | `#64748B` | Label navigasi |
-| `warningBg` / `warningText` | `#FEF3C7` / `#92400E` | Peringatan nama aplikasi pinjol |
-| `danger` | `#B91C1C` | Galat validasi |
+| Token                       | Nilai                 | Dipakai untuk                          |
+| --------------------------- | --------------------- | -------------------------------------- |
+| `primary`                   | `#0E7C66`             | Tombol utama, hero Beranda, item aktif |
+| `primarySoft`               | `#E3F3EF`             | Kartu pratinjau, ikon latar            |
+| `primaryBorder`             | `#CFE9E2`             | Garis kartu pratinjau                  |
+| `background`                | `#F6F7F9`             | Latar layar                            |
+| `surface`                   | `#FFFFFF`             | Kartu, input                           |
+| `border`                    | `#E4E7EC` / `#D0D5DD` | Garis kartu / garis input              |
+| `text`                      | `#0F172A`             | Teks utama                             |
+| `textMuted`                 | `#5B6472`             | Teks sekunder                          |
+| `textFaint`                 | `#667085`             | Label navigasi                         |
+| `warningBg` / `warningText` | `#FFF4D6` / `#8A4B08` | Peringatan dan grafik belanja          |
+| `danger`                    | `#B42318`             | Galat validasi dan aksi hapus          |
 
 Semua pasangan teks-latar di atas memenuhi kontras 4.5:1. Jangan menandai status hanya dengan warna; tambahkan ikon atau teks.
 
-| Aspek | Nilai |
-|---|---|
-| Font | **Inter** (400, 500, 600, 700), dibundel di `assets/fonts/` agar tetap tampil offline |
-| Judul layar | 26 px, tebal |
-| Angka hero | 46-48 px, tebal |
-| Label | 13 px, 600 |
-| Spasi | kelipatan 4 dan 8 px; margin layar 24 px |
-| Radius | tombol dan input 14, kartu 18, hero 24 |
-| Tombol utama | tinggi 52, penuh lebar |
-| Navigasi bawah | 4 tab (Beranda, Riwayat, Cek pinjol, Profil) dan tombol **+ Catat** di tengah |
-| Ikon | Material Icons rounded atau outline, tanpa emoji |
+| Aspek          | Nilai                                                                                 |
+| -------------- | ------------------------------------------------------------------------------------- |
+| Font           | **Inter** (400, 500, 600, 700), dibundel di `assets/fonts/` agar tetap tampil offline |
+| Judul layar    | 24 px, tebal                                                                          |
+| Angka hero     | 42-48 px, tebal                                                                       |
+| Label          | 13-14 px, 600                                                                         |
+| Spasi          | kelipatan 4 dan 8 px; margin layar 20 px                                              |
+| Radius         | tombol 16, input 12, kartu 16, hero 24                                                |
+| Tombol utama   | tinggi 54, penuh lebar                                                                |
+| Navigasi bawah | Beranda, Riwayat, **+ Catat** di tengah, Tagihan, Akun                                |
+| Ikon           | Material Icons rounded atau outline, tanpa emoji                                      |
 
 ### 4.2 Komponen yang dibuat sekali lalu dipakai ulang
 
-`PrimaryButton`, `SecondaryButton`, `AppCard`, `MoneyInput` (format Rupiah sambil mengetik), `CategoryChip`, `HeroSafeAmount` (kartu hijau Uang Aman), `InfoBanner` (hijau dan kuning), `ExpenseTile`, `StepRow` (nomor bulat dan teks), dan `AppBottomNav`.
+`PrimaryButton`, `SecondaryButton`, `AppCard`, `LabeledTextField`/`LabeledMoneyField`, `MoneyInput` (format Rupiah sambil mengetik), `CategoryMark`, `AppSegmentedTabs`, `InfoBanner` (hijau dan kuning), `AppPageHeader`, `StepRow`, dan `AppBottomNav`.
 
 ---
 
@@ -179,25 +167,27 @@ Semua pasangan teks-latar di atas memenuhi kontras 4.5:1. Jangan menandai status
 ```text
 /splash ──► /cover ──► /onboarding ──► /register ──► /setup ──► /home
              │           (lewati)                          │
-             └─ /login ─────────────────────────────────────┘
+             └─ /login ──► /forgot-password ────────────────┘
 
-/home (shell) ─┬─ /home/add               (Catat pengeluaran)
-               ├─ /history                (Riwayat)
-               │     └─ /history/edit/:id (Ubah pengeluaran)
-               ├─ /bills                  (Tagihan)
-               ├─ /legality               (Cek Legalitas)
-               ├─ /warning                (Peringatan dini)
-               ├─ /notifications          (Notifikasi)
-               ├─ /calculator             (Kalkulator, placeholder)
-               ├─ /settings               (Pengaturan)
-               └─ /profile                (Profil/Logout)
+/home (shell)
+  ├─ /home (Beranda)
+  ├─ /home/add               (Catat pengeluaran)
+  ├─ /history                (Riwayat)
+  │     └─ /history/edit/:id (Ubah/Hapus catatan)
+  ├─ /bills                  (Tagihan)
+  ├─ /profile                (Akun)
+  ├─ /legality               (Cek Legalitas)
+  ├─ /warning                (Peringatan dini)
+  ├─ /notifications          (Notifikasi)
+  ├─ /calculator             (Kalkulator Biaya Pinjaman)
+  └─ /settings               (Pengaturan)
 ```
 
 Aturan pengalihan (`redirect` di `go_router`):
 
-- Belum login: rute selain `/splash`, `/cover`, `/login`, `/register`, `/onboarding` diarahkan ke `/cover`.
+- Belum login: rute selain `/splash`, `/cover`, `/login`, `/register`, `/forgot-password`, dan `/onboarding` diarahkan ke `/cover`.
 - Setup belum selesai: rute lain diarahkan ke `/onboarding` atau `/setup`.
-- Setup sudah selesai: `/onboarding`, `/setup`, `/cover`, `/login`, `/register` diarahkan ke `/home`.
+- Setup sudah selesai: `/onboarding`, `/setup`, `/cover`, `/login`, `/register`, dan `/forgot-password` diarahkan ke `/home`.
 - Onboarding hanya tampil sekali (disimpan di SharedPreferences).
 - Akun dan data keuangan disimpan lokal; tidak ada server atau cadangan cloud.
 
@@ -217,11 +207,11 @@ Semua teks antarmuka berbahasa Indonesia. Nominal selalu Rupiah dengan pemisah r
 
 Satu `PageView`, tombol **Lanjut**, tautan **Lewati**, dan penunjuk titik. Tidak ada login.
 
-| Layar | Judul | Isi |
-|---|---|---|
-| 1 | Tahu batas belanja hari ini | Kartu contoh Uang Aman Harian |
-| 2 | Catat dalam tiga ketukan | Contoh nominal, kategori, simpan |
-| 3 | Cek pinjol sebelum meminjam | Ikon perisai dan tulisan "lewat kanal resmi OJK" |
+| Layar | Judul                       | Isi                                              |
+| ----- | --------------------------- | ------------------------------------------------ |
+| 1     | Tahu batas belanja hari ini | Kartu contoh Uang Aman Harian                    |
+| 2     | Catat dalam tiga ketukan    | Contoh nominal, kategori, simpan                 |
+| 3     | Cek pinjol sebelum meminjam | Ikon perisai dan tulisan "lewat kanal resmi OJK" |
 
 Layar 3 punya tombol **Mulai** yang menuju `/setup`.
 
@@ -229,63 +219,67 @@ Layar 3 punya tombol **Mulai** yang menuju `/setup`.
 
 Bidang:
 
-| Bidang | Tipe | Validasi |
-|---|---|---|
-| Gaji bersih per bulan | Rupiah | Wajib, lebih dari 0 |
-| Tanggal gajian tiap bulan | 1-31 | Wajib; tanggal 29-31 dipakai sebagai "hari terakhir bulan" jika bulannya lebih pendek |
-| Kos, Kiriman keluarga, Cicilan | Rupiah | Opsional, boleh diisi nanti |
-| Tabungan | Pilihan 0%, 5%, 10%, 20% | Bawaan 10% |
+| Bidang                         | Tipe                     | Validasi                                                                              |
+| ------------------------------ | ------------------------ | ------------------------------------------------------------------------------------- |
+| Gaji bersih per bulan          | Rupiah                   | Wajib, lebih dari 0                                                                   |
+| Tanggal gajian tiap bulan      | 1-31                     | Wajib; tanggal 29-31 dipakai sebagai "hari terakhir bulan" jika bulannya lebih pendek |
+| Kos, Kiriman keluarga, Cicilan | Rupiah                   | Opsional, boleh diisi nanti                                                           |
+| Tabungan                       | Pilihan 0%, 5%, 10%, 20% | Bawaan 10%                                                                            |
 
 - Kartu **Uang Aman Harian** di bawah form berubah langsung saat input diubah.
-- Tombol **Mulai** aktif setelah gaji dan tanggal gajian valid. Pesan galat harus jelas ("Gaji harus lebih dari 0").
+- Tombol **Mulai pakai** aktif setelah gaji dan tanggal gajian valid. Pesan galat harus jelas ("Gaji harus lebih dari 0").
+- Biaya tetap berupa daftar kartu: ketuk untuk mengubah nama/nominal, hapus, atau tambah biaya lain.
 - Targetnya selesai di bawah dua menit.
-- Pola gajian dua kali sebulan dan mingguan baru ada di Rilis 2.
+- Pola gajian dua kali sebulan dan mingguan belum tersedia; kontrolnya ditandai agar tidak memberi angka yang menyesatkan.
 
 ### 6.4 Beranda (`/home`) , US-02
 
 Dari atas ke bawah:
 
-1. Header: label "Siklus gaji", rentang tanggal siklus, tombol pengaturan.
-2. **Hero** hijau: "Uang aman hari ini", angka besar (sisa batas hari ini), "Dari batas Rp74.073, terpakai Rp32.000", dan bilah kemajuan.
-3. Dua kartu kecil: "Gajian N hari lagi" dan "Tabungan Rp...".
-4. Banner **Mau meminjam? Cek dulu** yang membuka `/legality`.
-5. Daftar "Hari ini" berisi pengeluaran terbaru, dengan tautan **Lihat semua**.
-6. Navigasi bawah dengan tombol **+**.
+1. Header tanggal panjang, sapaan "Halo, ...", dan ikon notifikasi dengan badge.
+2. **Hero** hijau: "Uang Aman Hari Ini" berisi batas harian, bilah pemakaian, "Terpakai", "Sisa", "Menuju gajian", dan "Sisa bulan ini".
+3. Kartu peringatan bila uang diperkirakan habis sebelum gajian.
+4. Tiga aksi cepat: Catat, Cek Legalitas, dan Hitung pinjaman.
+5. Daftar "Catatan hari ini" berisi pengeluaran terbaru, dengan tautan **Lihat semua**.
+6. Navigasi bawah: Beranda, Riwayat, **+ Catat**, Tagihan, dan Akun.
 
 Sisa uang aman yang tidak terpakai terbawa ke hari berikutnya. Angka di hero harus berubah seketika setiap ada catatan baru.
 
 ### 6.5 Catat pengeluaran (`/home/add`) , US-03
 
-- Maksimal **tiga ketukan**: nominal, kategori, simpan. Keyboard numerik terbuka otomatis dan fokus ada di nominal.
+- Alur berlabel **1 · Nominal**, **2 · Kategori**, **3 · Simpan**.
+- Input nominal berupa kolom angka standar dengan pemisah ribuan dan keyboard numerik otomatis.
 - Kategori bawaan: makan, transport, kebutuhan harian, pulsa dan data, kirim keluarga, hiburan, lainnya.
-- Kartu pratinjau menampilkan "Uang aman hari ini setelah dicatat" yang diperbarui saat mengetik.
-- Catatan opsional.
-- Berfungsi tanpa internet. Catatan bisa diedit dan dihapus dari Riwayat.
+- Catatan dan tanggal dipilih berdampingan; tanggal tidak boleh melewati hari ini.
+- Status di bawah nominal menunjukkan apakah masih di bawah batas harian.
+- Berfungsi tanpa internet. Catatan bisa diedit dan dihapus dari Riwayat lewat geser kiri.
 
 ### 6.6 Cek Legalitas (`/legality`) , US-06
 
 Layar ini **tidak memakai API**. Isinya teks panduan dan tombol.
 
 - Kartu peringatan kuning: nama aplikasi belum tentu sama dengan nama perusahaan berizin; cocokkan perusahaan, aplikasi, dan domain.
-- Tiga tombol: **Buka WhatsApp OJK** (081-157-157-157), **Telepon Kontak OJK 157**, **Buka ojk.go.id**.
+- Tiga kartu kanal: **Buka WhatsApp OJK** (081-157-157-157), **Telepon Kontak OJK 157**, **Buka direktori di ojk.go.id**.
 - Panduan empat langkah: buka chat, ketik "Menu", pilih "Cek Legalitas", ketik nama perusahaan atau aplikasi.
 - Teks kaki: aplikasi tidak menentukan legal atau ilegal, keputusan ada pada OJK, dan tanggal terakhir panduan diperbarui.
 - Nomor, alamat, dan tanggal pembaruan disimpan sebagai **parameter** dengan nilai bawaan tertanam di kode (nantinya dikelola lewat Remote Config).
 
 ### 6.7 Layar tambahan setelah revisi desain
 
-| Layar | Rute | Isi utama |
-|---|---|---|
-| Cover | `/cover` | Kenalan produk, tombol Mulai, tautan Masuk |
-| Daftar | `/register` | Nama, email, kata sandi, persetujuan privasi |
-| Masuk | `/login` | Email, kata sandi, pesan galat |
-| Riwayat | `/history` | Daftar pengeluaran per hari, pencarian, filter, ubah dan hapus |
-| Ubah pengeluaran | `/history/edit/:id` | Nominal, kategori, catatan, tanggal, jam |
-| Tagihan | `/bills` | Ringkasan, daftar tagihan, tambah, tandai lunas, hapus |
-| Peringatan dini | `/warning` | Estimasi tanggal uang habis, tiga saran, tautan Cek Legalitas |
-| Notifikasi | `/notifications` | Daftar notifikasi baru dan sebelumnya |
-| Profil | `/profile` | Info akun lokal, pengaturan, tentang, logout |
-| Kalkulator | `/calculator` | Placeholder Kalkulator Biaya Pinjaman |
+| Layar             | Rute                | Isi utama                                                      |
+| ----------------- | ------------------- | -------------------------------------------------------------- |
+| Cover             | `/cover`            | Kenalan produk, tombol Mulai, tautan Masuk                     |
+| Daftar            | `/register`         | Nama, email, kata sandi, konfirmasi, persetujuan privasi       |
+| Masuk             | `/login`            | Email, kata sandi, pesan galat, tautan lupa sandi              |
+| Lupa kata sandi   | `/forgot-password`  | Penjelasan lokal, reset sandi perangkat, konfirmasi            |
+| Riwayat           | `/history`          | Tab minggu/hari/bulan, total, geser untuk ubah dan hapus       |
+| Ubah/Hapus        | `/history/edit/:id` | Nominal, kategori, catatan, tanggal, konfirmasi hapus          |
+| Tagihan           | `/bills`            | Bulan berjalan, tab belum lunas/lunas, tambah, tandai lunas    |
+| Peringatan dini   | `/warning`          | Grafik 7 hari, estimasi uang habis, tiga saran, Cek Legalitas  |
+| Notifikasi        | `/notifications`    | Pengingat tagihan, kelompok hari ini/kemarin, tandai dibaca    |
+| Akun              | `/profile`          | Info akun, siklus gajian, notifikasi, hapus data, logout       |
+| Cek Legalitas     | `/legality`         | Tiga kanal OJK, langkah WhatsApp, peringatan nama perusahaan   |
+| Kalkulator        | `/calculator`       | Biaya pinjaman, persentase, setara hari Uang Aman              |
 
 ### 6.8 Pengaturan (`/settings`)
 
@@ -299,7 +293,7 @@ Pola **MVVM dengan Repository**, folder per fitur, dan **Riverpod** untuk state.
 
 ```text
 View (widget)  ──watch──►  ViewModel (Notifier)  ──►  Repository  ──►  Drift / SharedPreferences
-      ▲                          │                                         
+      ▲                          │
       └────────── state ─────────┘          Domain: kalkulator murni (tanpa Flutter)
 ```
 
@@ -339,30 +333,30 @@ Aturan: `domain/` tidak boleh mengimpor Flutter. View tidak boleh mengakses Drif
 
 Pakai hanya jika ada kebutuhan nyata; materi Sesi 6 sendiri mengingatkan agar pola tidak dipakai berlebihan.
 
-| Pola | Dipakai di UpahKu | Catatan |
-|---|---|---|
-| **Singleton** | `AppDatabase` dan layanan parameter: satu instance untuk seluruh aplikasi | Di Riverpod cukup `Provider` yang membuat satu instance |
-| **Factory Method** | `PayCycle.forPattern(PayPattern.monthly)` yang mengembalikan perhitungan siklus. Rilis 2 menambah `twiceMonthly` dan `weekly` tanpa mengubah pemanggil | Alasan kuat memakai pola ini |
-| **Builder** | `BudgetPlanBuilder` yang menyusun rencana langkah demi langkah (gaji, biaya tetap, tabungan, lalu `build()`), dipakai layar Setup | Berguna karena objeknya bertahap |
-| **Prototype** | `copyWith` pada model tak-berubah (`Expense`, `Bill`) dan menyalin tagihan bulanan | Cukup `copyWith`, tidak perlu antarmuka khusus |
-| **Abstract Factory** | Tidak dipakai | Tidak ada keluarga objek yang perlu pabrik; sebutkan alasannya saat presentasi |
+| Pola                 | Dipakai di UpahKu                                                                                                                                      | Catatan                                                                        |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
+| **Singleton**        | `AppDatabase` dan layanan parameter: satu instance untuk seluruh aplikasi                                                                              | Di Riverpod cukup `Provider` yang membuat satu instance                        |
+| **Factory Method**   | `PayCycle.forPattern(PayPattern.monthly)` yang mengembalikan perhitungan siklus. Rilis 2 menambah `twiceMonthly` dan `weekly` tanpa mengubah pemanggil | Alasan kuat memakai pola ini                                                   |
+| **Builder**          | `BudgetPlanBuilder` yang menyusun rencana langkah demi langkah (gaji, biaya tetap, tabungan, lalu `build()`), dipakai layar Setup                      | Berguna karena objeknya bertahap                                               |
+| **Prototype**        | `copyWith` pada model tak-berubah (`Expense`, `Bill`) dan menyalin tagihan bulanan                                                                     | Cukup `copyWith`, tidak perlu antarmuka khusus                                 |
+| **Abstract Factory** | Tidak dipakai                                                                                                                                          | Tidak ada keluarga objek yang perlu pabrik; sebutkan alasannya saat presentasi |
 
 ### 7.3 Penyimpanan
 
-| Data | Tempat | Alasan |
-|---|---|---|
-| Akun pengguna | **Drift (SQLite)** (tabel `Users`) | Akun lokal, tanpa server atau cloud |
-| Pengeluaran, biaya tetap, tagihan | **Drift (SQLite)** | Inti aplikasi adalah penjumlahan per hari, kategori, dan rentang tanggal |
-| Gaji, tanggal gajian, persen tabungan, status onboarding | **SharedPreferences** | Pengaturan kecil |
-| Parameter (UMK, kontak OJK, tanggal pembaruan) | Nilai bawaan di kode, lalu **Firebase Remote Config** (Rilis 2) | Berubah tanpa rilis ulang |
+| Data                                                     | Tempat                                                          | Alasan                                                                   |
+| -------------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Akun pengguna                                            | **Drift (SQLite)** (tabel `Users`)                              | Akun lokal, tanpa server atau cloud                                      |
+| Pengeluaran, biaya tetap, tagihan                        | **Drift (SQLite)**                                              | Inti aplikasi adalah penjumlahan per hari, kategori, dan rentang tanggal |
+| Gaji, tanggal gajian, persen tabungan, status onboarding | **SharedPreferences**                                           | Pengaturan kecil                                                         |
+| Parameter (UMK, kontak OJK, tanggal pembaruan)           | Nilai bawaan di kode, lalu **Firebase Remote Config** (Rilis 2) | Berubah tanpa rilis ulang                                                |
 
 Rencana tabel Drift (sesuaikan nama kolom saat implementasi):
 
-| Tabel | Kolom |
-|---|---|
-| `expenses` | `id`, `tanggal` (UTC, hari), `nominal` (integer Rupiah), `kategori`, `catatan`, `dibuat_pada` |
-| `fixed_costs` | `id`, `nama`, `jenis` (kos, kiriman, cicilan, lainnya), `nominal` |
-| `bills` | `id`, `nama`, `nominal`, `jatuh_tempo`, `ulang_bulanan`, `lunas`, `tanggal_lunas` |
+| Tabel         | Kolom                                                                                         |
+| ------------- | --------------------------------------------------------------------------------------------- |
+| `expenses`    | `id`, `tanggal` (UTC, hari), `nominal` (integer Rupiah), `kategori`, `catatan`, `dibuat_pada` |
+| `fixed_costs` | `id`, `nama`, `jenis` (kos, kiriman, cicilan, lainnya), `nominal`                             |
+| `bills`       | `id`, `nama`, `nominal`, `jatuh_tempo`, `ulang_bulanan`, `lunas`, `tanggal_lunas`             |
 
 Simpan uang sebagai **integer Rupiah**, jangan `double`.
 
@@ -372,16 +366,16 @@ Simpan uang sebagai **integer Rupiah**, jangan `double`.
 
 Aturan kerja: selesaikan satu fase, jalankan aplikasi, `flutter analyze`, `flutter test`, lalu commit. Perkiraan waktu mengikuti Bagian 5.4 proposal dan jadwal AFL.
 
-| Fase | Fokus | Kira-kira | Terkait |
-|---|---|---|---|
-| 0 | Instalasi alat | 1 hari | , |
-| 1 | Proyek, tema, router (tanpa data) | 1-2 hari | Sesi 6 (widget) |
-| 2 | Enam layar MVP, data contoh statis | 3-4 hari | , |
-| 3 | Kalkulator domain dan unit test | 2 hari | AFL 3 (awal) |
-| 4 | Drift, Repository, ViewModel (MVVM) | 4-5 hari | **AFL 2, 2 Des** |
-| 5 | Poles: validasi, kondisi kosong, aksesibilitas | 2 hari | , |
-| 6 | Rilis 2: tagihan, notifikasi, kalkulator pinjaman, Remote Config, Crashlytics | 1-2 minggu | , |
-| 7 | Pengujian akhir, APK rilis | 3-4 hari | **AFL 3, 16 Des** |
+| Fase | Fokus                                                                         | Kira-kira  | Terkait           |
+| ---- | ----------------------------------------------------------------------------- | ---------- | ----------------- |
+| 0    | Instalasi alat                                                                | 1 hari     | ,                 |
+| 1    | Proyek, tema, router (tanpa data)                                             | 1-2 hari   | Sesi 6 (widget)   |
+| 2    | Enam layar MVP, data contoh statis                                            | 3-4 hari   | ,                 |
+| 3    | Kalkulator domain dan unit test                                               | 2 hari     | AFL 3 (awal)      |
+| 4    | Drift, Repository, ViewModel (MVVM)                                           | 4-5 hari   | **AFL 2, 2 Des**  |
+| 5    | Poles: validasi, kondisi kosong, aksesibilitas                                | 2 hari     | ,                 |
+| 6    | Rilis 2: tagihan, notifikasi, kalkulator pinjaman, Remote Config, Crashlytics | 1-2 minggu | ,                 |
+| 7    | Pengujian akhir, APK rilis                                                    | 3-4 hari   | **AFL 3, 16 Des** |
 
 ### Fase 0: Alat
 
@@ -432,14 +426,14 @@ Tulis perhitungan sebagai **fungsi murni di `domain/calculators`**, lalu uji. Ja
 
 Kasus uji wajib (dari proposal):
 
-| Kasus | Hasil yang diharapkan |
-|---|---|
-| Gaji 5.357.982, kos 1.800.000, kiriman 500.000, cicilan 300.000, tabungan 10%, 30 hari | Tabungan 535.798, sisa 2.222.184, Uang Aman Harian **74.073** |
-| Pinjam 1.000.000, kembali 1.300.000, 14 hari | Biaya 300.000, 30%, setara sekitar **782%** per tahun |
-| Biaya tetap melebihi gaji | Uang Aman Harian 0 dan peringatan, bukan angka negatif |
-| Tanggal gajian hari ini | Sisa hari dihitung sebagai satu hari penuh, tidak ada pembagian nol |
-| Tanggal gajian 31 pada bulan 30 hari | Dipakai hari terakhir bulan |
-| Tabungan 0% | Seluruh sisa gaji dibagi rata |
+| Kasus                                                                                  | Hasil yang diharapkan                                               |
+| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Gaji 5.357.982, kos 1.800.000, kiriman 500.000, cicilan 300.000, tabungan 10%, 30 hari | Tabungan 535.798, sisa 2.222.184, Uang Aman Harian **74.073**       |
+| Pinjam 1.000.000, kembali 1.300.000, 14 hari                                           | Biaya 300.000, 30%, setara sekitar **782%** per tahun               |
+| Biaya tetap melebihi gaji                                                              | Uang Aman Harian 0 dan peringatan, bukan angka negatif              |
+| Tanggal gajian hari ini                                                                | Sisa hari dihitung sebagai satu hari penuh, tidak ada pembagian nol |
+| Tanggal gajian 31 pada bulan 30 hari                                                   | Dipakai hari terakhir bulan                                         |
+| Tabungan 0%                                                                            | Seluruh sisa gaji dibagi rata                                       |
 
 Rumus: `Uang Aman Harian = (gaji − biaya tetap − tabungan) ÷ jumlah hari sampai gajian berikutnya`, dibulatkan ke Rupiah terdekat. Sisa uang aman hari ini yang tidak terpakai terbawa ke hari berikutnya.
 
@@ -519,7 +513,7 @@ Uji APK di ponsel asli, ubah ikon dan nama aplikasi, dan pastikan tidak ada izin
 
 **Sebelum menyebut MVP selesai**
 
-- [ ] Splash, Cover, Daftar, Masuk, Onboarding, Setup, Beranda, Catat, Riwayat, Ubah, Hapus, Tagihan, Peringatan, Notifikasi, Profil, dan Cek Legalitas sesuai desain
+- [ ] Splash, Cover, Daftar, Masuk, Lupa kata sandi, Onboarding, Setup, Beranda, Catat, Riwayat, Ubah/Hapus, Tagihan, Peringatan, Notifikasi, Akun, Cek Legalitas, dan Kalkulator sesuai desain
 - [ ] Akun lokal bekerja tanpa server dan data tetap ada setelah logout/masuk ulang
 - [ ] Uang Aman Harian contoh proposal menghasilkan **74.073**
 - [ ] Mencatat pengeluaran bekerja saat mode pesawat
@@ -531,14 +525,14 @@ Uji APK di ponsel asli, ubah ikon dan nama aplikasi, dan pastikan tidak ada izin
 
 **Masalah umum**
 
-| Gejala | Tindakan |
-|---|---|
-| `flutter doctor` mengeluh lisensi Android | `flutter doctor --android-licenses` |
-| Kode Drift tidak ditemukan (`*.g.dart` hilang) | `dart run build_runner build --delete-conflicting-outputs` |
-| Tombol WhatsApp atau telepon tidak membuka apa pun | Cek blok `<queries>` di `AndroidManifest.xml` (Fase 5) |
-| Notifikasi tidak muncul di HP tertentu | Cek izin notifikasi dan pengecualian mode hemat baterai |
-| Agen mengubah banyak file sekaligus | Batalkan, perkecil tugas per prompt, dan commit lebih sering |
-| Antigravity gagal memuat ekstensi | Coba lagi nanti; unduh ekstensi Dart dan Flutter secara manual jika perlu |
+| Gejala                                             | Tindakan                                                                  |
+| -------------------------------------------------- | ------------------------------------------------------------------------- |
+| `flutter doctor` mengeluh lisensi Android          | `flutter doctor --android-licenses`                                       |
+| Kode Drift tidak ditemukan (`*.g.dart` hilang)     | `dart run build_runner build --delete-conflicting-outputs`                |
+| Tombol WhatsApp atau telepon tidak membuka apa pun | Cek blok `<queries>` di `AndroidManifest.xml` (Fase 5)                    |
+| Notifikasi tidak muncul di HP tertentu             | Cek izin notifikasi dan pengecualian mode hemat baterai                   |
+| Agen mengubah banyak file sekaligus                | Batalkan, perkecil tugas per prompt, dan commit lebih sering              |
+| Antigravity gagal memuat ekstensi                  | Coba lagi nanti; unduh ekstensi Dart dan Flutter secara manual jika perlu |
 
 ---
 

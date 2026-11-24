@@ -6,6 +6,9 @@ import 'package:upahku/app/theme/app_theme.dart';
 import 'package:upahku/core/widgets/money_input.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:upahku/data/providers.dart';
+import 'package:upahku/domain/models/pay_profile.dart';
+import 'package:upahku/domain/models/user.dart';
+import 'package:upahku/features/auth/viewmodel/auth_viewmodel.dart';
 
 import 'support/fake_repositories.dart';
 
@@ -34,6 +37,54 @@ void main() {
 
     expect(find.text('Mulai'), findsOneWidget);
     expect(find.text('Sudah punya akun? Masuk'), findsOneWidget);
+  });
+
+  testWidgets('pengguna yang sudah masuk dapat membuka tab Tagihan', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final settings = FakeSettingsRepository(
+      onboardingDone: true,
+      notificationPermissionAsked: true,
+      payProfile: const PayProfile(
+        salary: 5357982,
+        payday: 25,
+        savingsPercent: 10,
+      ),
+    );
+    final auth = FakeAuthRepository(
+      currentUserValue: const User(
+        id: 1,
+        name: 'Dimas',
+        email: 'dimas@email.com',
+      ),
+    );
+    final container = ProviderContainer(
+      overrides: [
+        settingsRepositoryProvider.overrideWithValue(settings),
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        authRepositoryProvider.overrideWithValue(auth),
+        expenseRepositoryProvider.overrideWithValue(FakeExpenseRepository()),
+        billRepositoryProvider.overrideWithValue(FakeBillRepository()),
+        nowProvider.overrideWithValue(() => DateTime(2026, 11, 25)),
+      ],
+    );
+    addTearDown(container.dispose);
+    await container.read(authControllerProvider).loadCurrentUser();
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(container: container, child: const UpahKuApp()),
+    );
+    await tester.pump(const Duration(milliseconds: 1300));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Beranda'), findsOneWidget);
+    expect(find.text('Akun'), findsOneWidget);
+    await tester.tap(find.text('Tagihan'));
+    await tester.pumpAndSettle();
+    expect(find.text('November 2026'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('MoneyInput memformat angka sambil mengetik', (tester) async {

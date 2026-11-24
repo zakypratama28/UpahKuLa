@@ -11,11 +11,8 @@ class SetupState {
   const SetupState({
     this.salary = 0,
     this.payday = 0,
-    this.kos = 0,
-    this.kiriman = 0,
-    this.cicilan = 0,
+    this.fixedCosts = _defaultFixedCosts,
     this.savingsPercent = AppParams.defaultSavingsPercent,
-    this.payPattern = 'monthly',
     this.dailyAmount = 0,
     this.daysRemaining = 0,
     this.savingsAmount = 0,
@@ -25,13 +22,20 @@ class SetupState {
     this.saveError,
   });
 
+  static const _defaultFixedCosts = <FixedCost>[
+    FixedCost(name: 'Kos', type: FixedCostTypes.kos, amount: 0),
+    FixedCost(
+      name: 'Kirim ke keluarga',
+      type: FixedCostTypes.kiriman,
+      amount: 0,
+    ),
+    FixedCost(name: 'Cicilan', type: FixedCostTypes.cicilan, amount: 0),
+  ];
+
   final int salary;
   final int payday;
-  final int kos;
-  final int kiriman;
-  final int cicilan;
+  final List<FixedCost> fixedCosts;
   final int savingsPercent;
-  final String payPattern;
   final int dailyAmount;
   final int daysRemaining;
   final int savingsAmount;
@@ -40,7 +44,10 @@ class SetupState {
   final bool isSaving;
   final String? saveError;
 
-  int get fixedCosts => kos + kiriman + cicilan;
+  int get fixedCostsTotal => fixedCosts.fold<int>(
+    0,
+    (total, cost) => total + (cost.amount > 0 ? cost.amount : 0),
+  );
   bool get isSalaryValid => salary > 0;
   bool get isPaydayValid => payday >= 1 && payday <= 31;
   bool get canSubmit => isSalaryValid && isPaydayValid && !isSaving;
@@ -49,11 +56,8 @@ class SetupState {
   SetupState copyWith({
     int? salary,
     int? payday,
-    int? kos,
-    int? kiriman,
-    int? cicilan,
+    List<FixedCost>? fixedCosts,
     int? savingsPercent,
-    String? payPattern,
     int? dailyAmount,
     int? daysRemaining,
     int? savingsAmount,
@@ -66,11 +70,8 @@ class SetupState {
     return SetupState(
       salary: salary ?? this.salary,
       payday: payday ?? this.payday,
-      kos: kos ?? this.kos,
-      kiriman: kiriman ?? this.kiriman,
-      cicilan: cicilan ?? this.cicilan,
+      fixedCosts: fixedCosts ?? this.fixedCosts,
       savingsPercent: savingsPercent ?? this.savingsPercent,
-      payPattern: payPattern ?? this.payPattern,
       dailyAmount: dailyAmount ?? this.dailyAmount,
       daysRemaining: daysRemaining ?? this.daysRemaining,
       savingsAmount: savingsAmount ?? this.savingsAmount,
@@ -104,7 +105,7 @@ class SetupViewModel extends Notifier<SetupState> {
     }
     final budget = calculateBudgetPlan(
       salary: next.salary,
-      fixedCosts: next.fixedCosts,
+      fixedCosts: next.fixedCostsTotal,
       savingsPercent: next.savingsPercent,
     );
     if (!next.isPaydayValid) {
@@ -117,7 +118,7 @@ class SetupViewModel extends Notifier<SetupState> {
     }
     final safe = calculateSafeDailyAmount(
       salary: next.salary,
-      fixedCosts: next.fixedCosts,
+      fixedCosts: next.fixedCostsTotal,
       savingsPercent: next.savingsPercent,
       payday: next.payday,
       today: ref.read(nowProvider)(),
@@ -131,31 +132,43 @@ class SetupViewModel extends Notifier<SetupState> {
   }
 
   void updateSalary(int value) {
-    state = _recalculate(state.copyWith(salary: value));
+    state = _recalculate(state.copyWith(salary: value, clearSaveError: true));
   }
 
   void updatePayday(int value) {
-    state = _recalculate(state.copyWith(payday: value));
+    state = _recalculate(state.copyWith(payday: value, clearSaveError: true));
   }
 
-  void updateKos(int value) {
-    state = _recalculate(state.copyWith(kos: value));
+  void upsertFixedCost({int? index, required FixedCost cost}) {
+    final next = List<FixedCost>.of(state.fixedCosts);
+    if (index == null || index < 0 || index >= next.length) {
+      next.add(cost);
+    } else {
+      next[index] = cost;
+    }
+    state = _recalculate(
+      state.copyWith(fixedCosts: List.unmodifiable(next), clearSaveError: true),
+    );
   }
 
-  void updateKiriman(int value) {
-    state = _recalculate(state.copyWith(kiriman: value));
+  void removeFixedCost(int index) {
+    if (index < 0 || index >= state.fixedCosts.length) return;
+    final next = List<FixedCost>.of(state.fixedCosts)..removeAt(index);
+    state = _recalculate(
+      state.copyWith(fixedCosts: List.unmodifiable(next), clearSaveError: true),
+    );
   }
 
-  void updateCicilan(int value) {
-    state = _recalculate(state.copyWith(cicilan: value));
+  void replaceFixedCosts(List<FixedCost> costs) {
+    state = _recalculate(
+      state.copyWith(fixedCosts: List.unmodifiable(costs), clearSaveError: true),
+    );
   }
 
   void updateSavingsPercent(int value) {
-    state = _recalculate(state.copyWith(savingsPercent: value));
-  }
-
-  void updatePayPattern(String value) {
-    state = _recalculate(state.copyWith(payPattern: value));
+    state = _recalculate(
+      state.copyWith(savingsPercent: value, clearSaveError: true),
+    );
   }
 
   Future<bool> save() async {
@@ -173,22 +186,11 @@ class SetupViewModel extends Notifier<SetupState> {
           savingsPercent: state.savingsPercent,
         ),
       );
-      await repository.saveFixedCosts([
-        if (state.kos > 0)
-          FixedCost(name: 'Kos', type: FixedCostTypes.kos, amount: state.kos),
-        if (state.kiriman > 0)
-          FixedCost(
-            name: 'Kiriman keluarga',
-            type: FixedCostTypes.kiriman,
-            amount: state.kiriman,
-          ),
-        if (state.cicilan > 0)
-          FixedCost(
-            name: 'Cicilan',
-            type: FixedCostTypes.cicilan,
-            amount: state.cicilan,
-          ),
-      ]);
+      await repository.saveFixedCosts(
+        state.fixedCosts
+            .where((cost) => cost.amount > 0)
+            .toList(growable: false),
+      );
 
       ref.invalidate(payProfileProvider);
       ref.invalidate(currentCycleProvider);

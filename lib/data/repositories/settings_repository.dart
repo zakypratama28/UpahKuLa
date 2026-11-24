@@ -19,6 +19,30 @@ abstract interface class SettingsRepository {
   Stream<List<FixedCost>> watchFixedCosts();
 
   Future<void> saveFixedCosts(List<FixedCost> costs);
+
+  bool get notificationsEnabled;
+
+  bool get billRemindersEnabled;
+
+  bool get warningEnabled;
+
+  bool get dailyReminderEnabled;
+
+  bool get notificationPermissionAsked;
+
+  Future<void> setNotificationsEnabled(bool value);
+
+  Future<void> setBillRemindersEnabled(bool value);
+
+  Future<void> setWarningEnabled(bool value);
+
+  Future<void> setDailyReminderEnabled(bool value);
+
+  Future<void> setNotificationPermissionAsked(bool value);
+
+  Future<void> clearPayProfile();
+
+  Future<void> clearAll();
 }
 
 class LocalSettingsRepository implements SettingsRepository {
@@ -28,6 +52,11 @@ class LocalSettingsRepository implements SettingsRepository {
   static const _salaryKey = 'gaji_bulanan';
   static const _paydayKey = 'tanggal_gajian';
   static const _savingsKey = 'persen_tabungan';
+  static const _notificationsKey = 'notifikasi_aktif';
+  static const _billRemindersKey = 'pengingat_tagihan_aktif';
+  static const _warningKey = 'peringatan_dini_aktif';
+  static const _dailyReminderKey = 'pengingat_harian_aktif';
+  static const _permissionAskedKey = 'izin_notifikasi_diminta';
 
   final SharedPreferences _preferences;
   final AppDatabase _database;
@@ -100,5 +129,60 @@ class LocalSettingsRepository implements SettingsRepository {
         )
         .toList(growable: false);
     return _database.replaceFixedCosts(rows);
+  }
+
+  @override
+  bool get notificationsEnabled =>
+      _preferences.getBool(_notificationsKey) ?? true;
+
+  @override
+  bool get billRemindersEnabled =>
+      _preferences.getBool(_billRemindersKey) ?? true;
+
+  @override
+  Future<void> setNotificationsEnabled(bool value) async {
+    await _preferences.setBool(_notificationsKey, value);
+  }
+
+  @override
+  Future<void> setBillRemindersEnabled(bool value) async {
+    await _preferences.setBool(_billRemindersKey, value);
+  }
+
+  @override
+  bool get warningEnabled => _preferences.getBool(_warningKey) ?? true;
+
+  @override
+  bool get dailyReminderEnabled => _preferences.getBool(_dailyReminderKey) ?? true;
+
+  @override
+  bool get notificationPermissionAsked =>
+      _preferences.getBool(_permissionAskedKey) ?? false;
+
+  @override
+  Future<void> setWarningEnabled(bool value) async {
+    await _preferences.setBool(_warningKey, value);
+  }
+
+  @override
+  Future<void> setDailyReminderEnabled(bool value) async {
+    await _preferences.setBool(_dailyReminderKey, value);
+  }
+
+  @override
+  Future<void> setNotificationPermissionAsked(bool value) async {
+    await _preferences.setBool(_permissionAskedKey, value);
+  }
+
+  @override
+  Future<void> clearPayProfile() async {
+    await _preferences.remove(_salaryKey);
+    await _preferences.remove(_paydayKey);
+    await _preferences.remove(_savingsKey);
+  }
+
+  @override
+  Future<void> clearAll() async {
+    await _preferences.clear();
   }
 }

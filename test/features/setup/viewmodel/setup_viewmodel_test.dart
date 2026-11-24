@@ -21,12 +21,33 @@ void main() {
     final notifier = container.read(setupViewModelProvider.notifier);
     notifier.updateSalary(5357982);
     notifier.updatePayday(25);
-    notifier.updateKos(1800000);
-    notifier.updateKiriman(500000);
-    notifier.updateCicilan(300000);
+    notifier.upsertFixedCost(
+      index: 0,
+      cost: const FixedCost(
+        name: 'Kos',
+        type: FixedCostTypes.kos,
+        amount: 1800000,
+      ),
+    );
+    notifier.upsertFixedCost(
+      index: 1,
+      cost: const FixedCost(
+        name: 'Kirim ke keluarga',
+        type: FixedCostTypes.kiriman,
+        amount: 500000,
+      ),
+    );
+    notifier.upsertFixedCost(
+      index: 2,
+      cost: const FixedCost(
+        name: 'Cicilan',
+        type: FixedCostTypes.cicilan,
+        amount: 300000,
+      ),
+    );
 
     final state = container.read(setupViewModelProvider);
-    expect(state.fixedCosts, 2600000);
+    expect(state.fixedCostsTotal, 2600000);
     expect(state.savingsAmount, 535798);
     expect(state.remainingBudget, 2222184);
     expect(state.daysRemaining, 30);
@@ -77,7 +98,14 @@ void main() {
     final notifier = container.read(setupViewModelProvider.notifier);
     notifier.updateSalary(1000000);
     notifier.updatePayday(25);
-    notifier.updateKos(1500000);
+    notifier.upsertFixedCost(
+      index: 0,
+      cost: const FixedCost(
+        name: 'Kos',
+        type: FixedCostTypes.kos,
+        amount: 1500000,
+      ),
+    );
 
     final state = container.read(setupViewModelProvider);
     expect(state.dailyAmount, 0);

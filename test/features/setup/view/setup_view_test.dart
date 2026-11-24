@@ -31,21 +31,57 @@ void main() {
     await tester.pumpAndSettle();
 
     final fields = find.byType(TextField);
-    expect(fields, findsNWidgets(5));
+    expect(fields, findsNWidgets(2));
 
     await tester.enterText(fields.at(0), '5357982');
     await tester.enterText(fields.at(1), '25');
-    await tester.enterText(fields.at(2), '1800000');
-    await tester.enterText(fields.at(3), '500000');
-    await tester.enterText(fields.at(4), '300000');
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
-    expect(find.text('Rp74.073'), findsOneWidget);
-    expect(find.text('Dihitung untuk 30 hari sampai gajian.'), findsOneWidget);
-
-    await tester.ensureVisible(find.text('Rp74.073'));
+    expect(find.text('Rp160.739'), findsOneWidget);
+    await tester.ensureVisible(find.text('Lanjut'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('setup mengubah biaya tetap lewat bottom sheet', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final repository = FakeSettingsRepository();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          settingsRepositoryProvider.overrideWithValue(repository),
+          nowProvider.overrideWithValue(() => DateTime(2026, 11, 25)),
+        ],
+        child: MaterialApp(theme: AppTheme.light, home: const SetupView()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField).at(0), '5357982');
+    await tester.enterText(find.byType(TextField).at(1), '25');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Lanjut'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Kos'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ubah biaya tetap'), findsOneWidget);
+    final sheetFields = find.descendant(
+      of: find.byType(BottomSheet),
+      matching: find.byType(TextField),
+    );
+    expect(sheetFields, findsNWidgets(2));
+    await tester.enterText(sheetFields.at(1), '1800000');
+    await tester.tap(find.text('Simpan'));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Rp1.800.000'), findsOneWidget);
+    expect(find.text('Rp100.739'), findsOneWidget);
   });
 }

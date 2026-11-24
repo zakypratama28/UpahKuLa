@@ -75,5 +75,8 @@ void main() {
     expect(state.plan.budget.savings, 535798);
     expect(state.todayExpenses, hasLength(2));
     expect(state.cycle.daysRemaining, 30);
+    expect(state.remainingThisMonth, 2222190);
+    expect(state.sevenDaySpending, hasLength(7));
+    expect(state.forecast.atRisk, isFalse);
   });
 }

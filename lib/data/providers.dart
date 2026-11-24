@@ -8,10 +8,12 @@ import '../domain/models/expense.dart';
 import '../domain/models/fixed_cost.dart';
 import '../domain/models/pay_profile.dart';
 import 'db/app_database.dart';
+import 'notifications/notification_service.dart';
 import 'repositories/auth_repository.dart';
 import 'repositories/bill_repository.dart';
 import 'repositories/expense_repository.dart';
 import 'repositories/local_auth_repository.dart';
+import 'repositories/local_data_repository.dart';
 import 'repositories/settings_repository.dart';
 
 final sharedPreferencesProvider = Provider<SharedPreferences>(
@@ -19,6 +21,10 @@ final sharedPreferencesProvider = Provider<SharedPreferences>(
 );
 
 final nowProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+
+final notificationServiceProvider = Provider<NotificationService>(
+  (ref) => NotificationService(),
+);
 
 final appDatabaseProvider = Provider<AppDatabase>((ref) {
   final database = AppDatabase();
@@ -40,6 +46,13 @@ final authRepositoryProvider = Provider<AuthRepository>((ref) {
   );
 });
 
+final localDataRepositoryProvider = Provider<LocalDataRepository>((ref) {
+  return DriftLocalDataRepository(
+    database: ref.watch(appDatabaseProvider),
+    settings: ref.watch(settingsRepositoryProvider),
+  );
+});
+
 final expenseRepositoryProvider = Provider<ExpenseRepository>((ref) {
   return DriftExpenseRepository(ref.watch(appDatabaseProvider));
 });
@@ -58,6 +71,13 @@ final billsProvider = StreamProvider<List<Bill>>((ref) {
 
 final payProfileProvider = Provider<PayProfile?>((ref) {
   return ref.watch(settingsRepositoryProvider).payProfile;
+});
+
+final expenseByIdProvider = FutureProvider.family<Expense?, int>((
+  ref,
+  id,
+) async {
+  return ref.watch(expenseRepositoryProvider).getExpense(id);
 });
 
 final currentCycleProvider = Provider<PayCycle?>((ref) {

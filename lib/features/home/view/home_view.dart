@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -7,12 +5,15 @@ import 'package:go_router/go_router.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_sizes.dart';
 import '../../../app/theme/app_text.dart';
-import '../../../core/date/calendar.dart';
 import '../../../core/format/rupiah.dart';
 import '../../../core/format/tanggal.dart';
+import '../../../core/widgets/category_mark.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../data/providers.dart';
+import '../../../domain/calculators/runout_forecast.dart';
+import '../../../domain/models/expense.dart';
 import '../../auth/viewmodel/auth_viewmodel.dart';
+import '../../notifications/viewmodel/notifications_viewmodel.dart';
 import '../viewmodel/home_viewmodel.dart';
 
 class HomeView extends ConsumerStatefulWidget {
@@ -48,6 +49,8 @@ class _HomeViewState extends ConsumerState<HomeView>
   Widget build(BuildContext context) {
     final home = ref.watch(homeViewModelProvider);
     final user = ref.watch(authControllerProvider).user;
+    final notifications = ref.watch(notificationSettingsProvider);
+    final now = ref.watch(nowProvider)();
     final name = user?.name.split(' ').first ?? 'Kamu';
 
     return Scaffold(
@@ -69,21 +72,37 @@ class _HomeViewState extends ConsumerState<HomeView>
               AppSpacing.xxl,
             ),
             children: [
-              _Header(name: name, state: state),
+              _Header(
+                name: name,
+                date: now,
+                unreadCount: notifications.unreadCount,
+                onNotifications: () => context.push('/notifications'),
+              ),
               const SizedBox(height: AppSpacing.md),
               _HeroCard(state: state),
-              const SizedBox(height: AppSpacing.md),
+              if (state.forecast.atRisk &&
+                  notifications.warningEnabled &&
+                  state.forecast.estimatedRunout != null) ...[
+                const SizedBox(height: AppSpacing.sm),
+                _WarningCard(
+                  forecast: state.forecast,
+                  onTap: () => context.push('/warning'),
+                ),
+              ],
+              const SizedBox(height: AppSpacing.sm),
               _QuickActions(
                 onAdd: () => context.push('/home/add'),
-                onBills: () => context.push('/bills'),
                 onLegality: () => context.push('/legality'),
                 onCalculator: () => context.push('/calculator'),
               ),
-              const SizedBox(height: AppSpacing.sectionGap),
+              const SizedBox(height: AppSpacing.md),
               Row(
                 children: [
                   Expanded(
-                    child: Text('Hari ini', style: AppTextStyles.sectionTitle),
+                    child: Text(
+                      'Catatan hari ini',
+                      style: AppTextStyles.sectionTitle,
+                    ),
                   ),
                   TextButton(
                     onPressed: () => context.go('/history'),
@@ -93,15 +112,9 @@ class _HomeViewState extends ConsumerState<HomeView>
               ),
               const SizedBox(height: AppSpacing.xxs),
               if (state.todayExpenses.isEmpty)
-                _EmptyToday()
+                _EmptyToday(onAdd: () => context.push('/home/add'))
               else
-                for (final expense in state.todayExpenses)
-                  _TodayRow(
-                    category: expense.category,
-                    note: expense.note,
-                    amount: expense.amount,
-                    time: expense.createdAt,
-                  ),
+                _TodayCard(expenses: state.todayExpenses),
             ],
           ),
         ),
@@ -111,95 +124,86 @@ class _HomeViewState extends ConsumerState<HomeView>
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.name, required this.state});
+  const _Header({
+    required this.name,
+    required this.date,
+    required this.unreadCount,
+    required this.onNotifications,
+  });
 
   final String name;
-  final HomeState state;
+  final DateTime date;
+  final int unreadCount;
+  final VoidCallback onNotifications;
 
   @override
   Widget build(BuildContext context) {
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Halo, $name', style: AppTextStyles.label),
-              const SizedBox(height: 2),
+              Text(formatTanggalPanjang(date), style: AppTextStyles.small),
+              const SizedBox(height: AppSpacing.xxs / 2),
               Text(
-                'Gajian ${formatTanggalBulan(state.cycle.nextPayday)} · '
-                '${state.cycle.daysRemaining} hari lagi',
+                'Halo, $name',
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: AppTextStyles.cycleTitle,
+                style: AppTextStyles.screenTitle,
               ),
             ],
           ),
         ),
-        const SizedBox(width: AppSpacing.xs),
-        _IconBox(
-          icon: Icons.notifications_none_rounded,
-          tooltip: 'Notifikasi',
-          showDot: true,
-          onTap: () => context.push('/notifications'),
+        const SizedBox(width: AppSpacing.sm),
+        Semantics(
+          button: true,
+          label: unreadCount > 0
+              ? 'Notifikasi, $unreadCount belum dibaca'
+              : 'Notifikasi',
+          child: InkWell(
+            onTap: onNotifications,
+            customBorder: const CircleBorder(),
+            child: Container(
+              width: AppSizes.iconButton,
+              height: AppSizes.iconButton,
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                shape: BoxShape.circle,
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  const Icon(
+                    Icons.notifications_none_rounded,
+                    size: AppSizes.iconLarge,
+                    color: AppColors.textBody,
+                  ),
+                  if (unreadCount > 0)
+                    Positioned(
+                      top: 10,
+                      right: 11,
+                      child: Container(
+                        width: AppSizes.unreadDot,
+                        height: AppSizes.unreadDot,
+                        decoration: BoxDecoration(
+                          color: AppColors.dangerStrong,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: AppColors.surface,
+                            width: AppSpacing.xxs / 2,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
         ),
       ],
-    );
-  }
-}
-
-class _IconBox extends StatelessWidget {
-  const _IconBox({
-    required this.icon,
-    required this.tooltip,
-    required this.onTap,
-    this.showDot = false,
-  });
-
-  final IconData icon;
-  final String tooltip;
-  final VoidCallback onTap;
-  final bool showDot;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: tooltip,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadii.button),
-        child: Container(
-          width: AppSizes.tapTarget,
-          height: AppSizes.tapTarget,
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(AppRadii.button),
-            border: Border.all(color: AppColors.border),
-          ),
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              Icon(icon, size: AppSizes.icon, color: AppColors.text),
-              if (showDot)
-                Positioned(
-                  top: 10,
-                  right: 11,
-                  child: Container(
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      color: AppColors.danger,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: AppColors.surface, width: 1.5),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }
@@ -211,10 +215,10 @@ class _HeroCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final progress = state.plan.dailyLimit <= 0
+    final limit = state.plan.dailyLimit;
+    final progress = limit <= 0
         ? (state.plan.spentToday > 0 ? 1.0 : 0.0)
-        : state.plan.spentToday / state.plan.dailyLimit;
-    final warning = _forecastWarning(state);
+        : (state.plan.spentToday / limit).clamp(0.0, 1.0);
 
     return Container(
       padding: const EdgeInsets.all(AppSpacing.lg),
@@ -225,27 +229,14 @@ class _HeroCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('UANG AMAN HARI INI', style: AppTextStyles.heroLabel),
-          const SizedBox(height: AppSpacing.xxs),
+          const Text('Uang Aman Hari Ini', style: AppTextStyles.heroLabel),
+          const SizedBox(height: AppSpacing.sm),
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
-            child: Text(
-              formatRupiah(state.plan.remainingToday),
-              style: AppTextStyles.heroAmount,
-            ),
+            child: Text(formatRupiah(limit), style: AppTextStyles.heroAmount),
           ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            'Terpakai ${formatRupiah(state.plan.spentToday)}',
-            style: AppTextStyles.heroFootnote,
-          ),
-          const SizedBox(height: AppSpacing.xxs),
-          Text(
-            'Batas harian ${formatRupiah(state.plan.dailyLimit)}',
-            style: AppTextStyles.heroFootnote,
-          ),
-          const SizedBox(height: AppSpacing.sm),
+          const SizedBox(height: AppSpacing.md),
           ClipRRect(
             borderRadius: BorderRadius.circular(AppRadii.pill),
             child: SizedBox(
@@ -254,7 +245,7 @@ class _HeroCard extends StatelessWidget {
                 children: [
                   const ColoredBox(color: AppColors.heroTrack),
                   FractionallySizedBox(
-                    widthFactor: progress.clamp(0.0, 1.0),
+                    widthFactor: progress,
                     heightFactor: 1,
                     child: const ColoredBox(color: AppColors.onPrimary),
                   ),
@@ -262,74 +253,162 @@ class _HeroCard extends StatelessWidget {
               ),
             ),
           ),
-          if (warning != null) ...[
-            const SizedBox(height: AppSpacing.sm),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(AppSpacing.sm),
-              decoration: BoxDecoration(
-                color: AppColors.onPrimary.withAlpha(28),
-                borderRadius: BorderRadius.circular(AppRadii.button),
+          const SizedBox(height: AppSpacing.xs),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Terpakai ${formatRupiah(state.plan.spentToday)}',
+                  style: AppTextStyles.heroFootnote,
+                ),
               ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Icon(
-                    Icons.trending_down_rounded,
-                    color: AppColors.onPrimary,
-                    size: AppSizes.icon,
-                  ),
-                  const SizedBox(width: AppSpacing.xs),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(warning, style: AppTextStyles.heroWarning),
-                        const SizedBox(height: 2),
-                        InkWell(
-                          onTap: () => context.push('/warning'),
-                          child: Text(
-                            'Lihat 3 langkah',
-                            style: AppTextStyles.heroWarningLink,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+              const SizedBox(width: AppSpacing.xs),
+              Text(
+                'Sisa ${formatRupiah(state.plan.remainingToday)}',
+                style: AppTextStyles.heroFootnote,
               ),
-            ),
-          ],
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Row(
+            children: [
+              Expanded(
+                child: _HeroMetric(
+                  label: 'Menuju gajian',
+                  value: '${state.cycle.daysRemaining} hari',
+                ),
+              ),
+              const SizedBox(width: AppSpacing.xs),
+              Expanded(
+                child: _HeroMetric(
+                  label: 'Sisa bulan ini',
+                  value: formatRupiah(state.remainingThisMonth),
+                ),
+              ),
+            ],
+          ),
         ],
       ),
     );
   }
+}
 
-  String? _forecastWarning(HomeState state) {
-    if (state.plan.spentBeforeToday <= 0) return null;
-    final today = dateOnly(DateTime.now());
-    final elapsed = math.max(1, today.difference(state.cycle.start).inDays + 1);
-    final average = (state.plan.spentBeforeToday / elapsed).ceil();
-    if (average <= 0) return null;
-    final days = state.plan.remainingBudget ~/ average;
-    final runout = addDays(today, days);
-    if (!runout.isBefore(state.cycle.nextPayday)) return null;
-    final daysBefore = state.cycle.nextPayday.difference(runout).inDays;
-    return 'Uang diperkirakan habis ${formatTanggalSingkat(runout)} · '
-        '$daysBefore hari sebelum gajian.';
+class _HeroMetric extends StatelessWidget {
+  const _HeroMetric({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.sm,
+        vertical: AppSpacing.xs,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.primaryTile,
+        borderRadius: BorderRadius.circular(AppRadii.button),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: AppTextStyles.heroMiniLabel),
+          const SizedBox(height: AppSpacing.xxs / 2),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(value, style: AppTextStyles.heroMiniValue),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _WarningCard extends StatelessWidget {
+  const _WarningCard({required this.forecast, required this.onTap});
+
+  final RunoutForecast forecast;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final runout = forecast.estimatedRunout!;
+    final daysBefore = forecast.daysBeforePayday;
+    final beforeText = daysBefore <= 0
+        ? 'pada hari gajian'
+        : daysBefore == 1
+        ? 'satu hari sebelum gajian'
+        : '$daysBefore hari sebelum gajian';
+    return Semantics(
+      button: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadii.card),
+        child: Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.sm + AppSpacing.xxs,
+            vertical: AppSpacing.sm,
+          ),
+          decoration: BoxDecoration(
+            color: AppColors.warningBg,
+            border: Border.all(color: AppColors.warningBorder),
+            borderRadius: BorderRadius.circular(AppRadii.card),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: AppSizes.avatar,
+                height: AppSizes.avatar,
+                decoration: const BoxDecoration(
+                  color: AppColors.warningSoft,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.warning_amber_rounded,
+                  color: AppColors.warningText,
+                  size: AppSizes.icon,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Text.rich(
+                  TextSpan(
+                    text: 'Uang diperkirakan habis ',
+                    children: [
+                      TextSpan(
+                        text: '${formatTanggalBulan(runout)},',
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      TextSpan(text: ' $beforeText.'),
+                    ],
+                  ),
+                  style: AppTextStyles.heroWarning,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.xxs),
+              const Icon(
+                Icons.chevron_right_rounded,
+                color: AppColors.warningText,
+                size: AppSizes.icon,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 
 class _QuickActions extends StatelessWidget {
   const _QuickActions({
     required this.onAdd,
-    required this.onBills,
     required this.onLegality,
     required this.onCalculator,
   });
 
   final VoidCallback onAdd;
-  final VoidCallback onBills;
   final VoidCallback onLegality;
   final VoidCallback onCalculator;
 
@@ -339,32 +418,30 @@ class _QuickActions extends StatelessWidget {
       children: [
         Expanded(
           child: _QuickAction(
-            icon: Icons.edit_note_rounded,
+            icon: Icons.add_rounded,
             label: 'Catat',
+            background: AppColors.primarySoft,
+            foreground: AppColors.primary,
             onTap: onAdd,
           ),
         ),
         const SizedBox(width: AppSpacing.xs),
         Expanded(
           child: _QuickAction(
-            icon: Icons.calendar_month_rounded,
-            label: 'Tagihan',
-            onTap: onBills,
-          ),
-        ),
-        const SizedBox(width: AppSpacing.xs),
-        Expanded(
-          child: _QuickAction(
-            icon: Icons.verified_user_rounded,
-            label: 'Cek pinjol',
+            icon: Icons.verified_user_outlined,
+            label: 'Cek Legalitas',
+            background: AppColors.infoSoft,
+            foreground: AppColors.info,
             onTap: onLegality,
           ),
         ),
         const SizedBox(width: AppSpacing.xs),
         Expanded(
           child: _QuickAction(
-            icon: Icons.calculate_rounded,
-            label: 'Kalkulator',
+            icon: Icons.calculate_outlined,
+            label: 'Hitung pinjaman',
+            background: AppColors.violetSoft,
+            foreground: AppColors.violet,
             onTap: onCalculator,
           ),
         ),
@@ -377,11 +454,15 @@ class _QuickAction extends StatelessWidget {
   const _QuickAction({
     required this.icon,
     required this.label,
+    required this.background,
+    required this.foreground,
     required this.onTap,
   });
 
   final IconData icon;
   final String label;
+  final Color background;
+  final Color foreground;
   final VoidCallback onTap;
 
   @override
@@ -391,9 +472,12 @@ class _QuickAction extends StatelessWidget {
       label: label,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadii.button),
+        borderRadius: BorderRadius.circular(AppRadii.card),
         child: Container(
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.xs,
+            vertical: AppSpacing.sm,
+          ),
           decoration: BoxDecoration(
             color: AppColors.surface,
             borderRadius: BorderRadius.circular(AppRadii.card),
@@ -401,13 +485,25 @@ class _QuickAction extends StatelessWidget {
           ),
           child: Column(
             children: [
-              Icon(icon, color: AppColors.primary, size: AppSizes.iconLarge),
-              const SizedBox(height: AppSpacing.xxs),
+              Container(
+                width: AppSizes.avatar,
+                height: AppSizes.avatar,
+                decoration: BoxDecoration(
+                  color: background,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, color: foreground, size: AppSizes.icon),
+              ),
+              const SizedBox(height: AppSpacing.xs),
               Text(
                 label,
-                maxLines: 1,
+                textAlign: TextAlign.center,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: AppTextStyles.nav,
+                style: AppTextStyles.nav.copyWith(
+                  color: AppColors.text,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ],
           ),
@@ -417,43 +513,54 @@ class _QuickAction extends StatelessWidget {
   }
 }
 
-class _TodayRow extends StatelessWidget {
-  const _TodayRow({
-    required this.category,
-    required this.note,
-    required this.amount,
-    required this.time,
-  });
+class _TodayCard extends StatelessWidget {
+  const _TodayCard({required this.expenses});
 
-  final String category;
-  final String? note;
-  final int amount;
-  final DateTime time;
+  final List<Expense> expenses;
 
   @override
   Widget build(BuildContext context) {
-    final title = (note == null || note!.trim().isEmpty) ? category : note!;
-    final initial = category.isEmpty ? '?' : category[0].toUpperCase();
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadii.card),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        children: [
+          for (var index = 0; index < expenses.length; index++)
+            _TodayRow(expense: expenses[index], showDivider: index > 0),
+        ],
+      ),
+    );
+  }
+}
+
+class _TodayRow extends StatelessWidget {
+  const _TodayRow({required this.expense, required this.showDivider});
+
+  final Expense expense;
+  final bool showDivider;
+
+  @override
+  Widget build(BuildContext context) {
+    final note = expense.note;
+    final category = expense.category;
+    final title = note == null || note.trim().isEmpty ? category : note;
+    final date = expense.createdAt;
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.sm + AppSpacing.xxs,
+        vertical: AppSpacing.xs + AppSpacing.xxs,
+      ),
+      decoration: BoxDecoration(
+        border: showDivider
+            ? const Border(top: BorderSide(color: AppColors.borderSoft))
+            : null,
+      ),
       child: Row(
         children: [
-          Container(
-            width: AppSizes.avatar,
-            height: AppSizes.avatar,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: AppColors.primarySoft,
-              borderRadius: BorderRadius.circular(AppRadii.avatar),
-            ),
-            child: Text(
-              initial,
-              style: AppTextStyles.label.copyWith(
-                color: AppColors.primaryDark,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
+          CategoryMark(category: category),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Column(
@@ -465,18 +572,15 @@ class _TodayRow extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.amount,
                 ),
-                const SizedBox(height: 2),
                 Text(
-                  '$category · ${formatJam(time)}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                  '$category · ${formatJam(date)}',
                   style: AppTextStyles.small,
                 ),
               ],
             ),
           ),
           const SizedBox(width: AppSpacing.xs),
-          Text('−${formatRupiah(amount)}', style: AppTextStyles.amount),
+          Text(formatRupiah(expense.amount), style: AppTextStyles.amount),
         ],
       ),
     );
@@ -484,24 +588,38 @@ class _TodayRow extends StatelessWidget {
 }
 
 class _EmptyToday extends StatelessWidget {
+  const _EmptyToday({required this.onAdd});
+
+  final VoidCallback onAdd;
+
   @override
   Widget build(BuildContext context) {
     return Container(
+      width: double.infinity,
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(AppRadii.card),
         border: Border.all(color: AppColors.border),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.receipt_long_rounded, color: AppColors.textFaint),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: Text(
-              'Belum ada pengeluaran hari ini.',
-              style: AppTextStyles.bodyMuted,
-            ),
+          Text(
+            'Belum ada catatan hari ini',
+            style: AppTextStyles.sectionTitle,
+          ),
+          const SizedBox(height: AppSpacing.xxs),
+          Text(
+            'Catat pengeluaran pertamamu. Cukup tiga ketukan: nominal, '
+            'kategori, simpan.',
+            style: AppTextStyles.bodyMuted,
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          TextButton(
+            onPressed: onAdd,
+            style: TextButton.styleFrom(padding: EdgeInsets.zero),
+            child: const Text('Catat pengeluaran'),
           ),
         ],
       ),
@@ -518,30 +636,30 @@ class _HomeError extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.screen),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: AppSizes.maxText),
+        padding: const EdgeInsets.all(AppSpacing.xl),
+        child: SizedBox(
+          width: AppSizes.maxText,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               const Icon(
-                Icons.error_outline_rounded,
+                Icons.cloud_off_rounded,
                 size: AppSizes.emptyIcon,
                 color: AppColors.textFaint,
               ),
-              const SizedBox(height: AppSpacing.md),
+              const SizedBox(height: AppSpacing.sm),
               Text(
-                'Data beranda belum bisa dimuat.',
+                'Uang aman belum bisa dihitung.',
                 textAlign: TextAlign.center,
                 style: AppTextStyles.sectionTitle,
               ),
               const SizedBox(height: AppSpacing.xs),
               Text(
-                'Periksa kembali pengaturan gajimu, lalu coba lagi.',
+                'Coba muat ulang. Data tetap tersimpan di HP ini.',
                 textAlign: TextAlign.center,
-                style: AppTextStyles.bodyMuted,
+                style: AppTextStyles.body,
               ),
-              const SizedBox(height: AppSpacing.lg),
+              const SizedBox(height: AppSpacing.md),
               PrimaryButton(label: 'Coba lagi', onPressed: onRetry),
             ],
           ),

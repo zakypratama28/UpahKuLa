@@ -2,14 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_sizes.dart';
 import '../../../app/theme/app_text.dart';
 import '../../../core/params/app_params.dart';
-import '../../../core/widgets/app_card.dart';
-import '../../../core/widgets/info_banner.dart';
-import '../../../core/widgets/primary_button.dart';
-import '../../../core/widgets/secondary_button.dart';
-import '../../../core/widgets/step_row.dart';
+import '../../../core/widgets/app_layout.dart';
 
 class LegalityView extends StatelessWidget {
   const LegalityView({super.key});
@@ -33,107 +30,242 @@ class LegalityView extends StatelessWidget {
     }
   }
 
-  void _close(BuildContext context) {
-    if (context.canPop()) {
-      context.pop();
-    } else {
-      context.go('/home');
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
-        child: SingleChildScrollView(
+        child: ListView(
           padding: const EdgeInsets.fromLTRB(
-            AppSpacing.screen,
+            AppSpacing.lg,
             AppSpacing.sm,
-            AppSpacing.screen,
+            AppSpacing.lg,
             AppSpacing.xxl,
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  IconButton(
-                    onPressed: () => _close(context),
-                    tooltip: 'Kembali',
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(
-                      minWidth: AppSizes.tapTarget,
-                      minHeight: AppSizes.tapTarget,
-                    ),
-                    icon: const Icon(Icons.arrow_back_ios_new_rounded),
+          children: [
+            AppPageHeader(title: 'Cek Legalitas', onBack: () => context.pop()),
+            const SizedBox(height: AppSpacing.sm),
+            const Text(
+              'Cek sebelum meminjam',
+              style: AppTextStyles.screenTitle,
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              'Keputusan legal atau ilegal ada di OJK. Pilih salah satu jalur '
+              'resmi di bawah.',
+              style: AppTextStyles.body,
+            ),
+            const SizedBox(height: AppSpacing.md),
+            _ChannelCard(
+              icon: Icons.chat_bubble_outline_rounded,
+              background: AppColors.successSoft,
+              foreground: AppColors.success,
+              title: 'Buka WhatsApp OJK',
+              subtitle: AppParams.ojkWhatsappDisplay,
+              onTap: () => _open(context, AppParams.ojkWhatsappUrl),
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            _ChannelCard(
+              icon: Icons.phone_outlined,
+              background: AppColors.infoSoft,
+              foreground: AppColors.info,
+              title: 'Telepon Kontak OJK 157',
+              subtitle: 'Layanan konsumen OJK',
+              onTap: () => _open(context, AppParams.ojkPhoneUrl),
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            _ChannelCard(
+              icon: Icons.public_rounded,
+              background: AppColors.violetSoft,
+              foreground: AppColors.violet,
+              title: 'Buka direktori di ojk.go.id',
+              subtitle: 'Daftar penyelenggara berizin',
+              onTap: () => _open(context, AppParams.ojkWebsiteUrl),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            _StepsCard(),
+            const SizedBox(height: AppSpacing.sm),
+            _WarningNote(),
+            const SizedBox(height: AppSpacing.md),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Panduan diperbarui ${AppParams.panduanDiperbarui}',
+                    style: AppTextStyles.small,
                   ),
-                  const SizedBox(width: AppSpacing.xxs),
-                  Text('Cek Pinjol', style: AppTextStyles.label),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Text('Cek legalitas pinjaman', style: AppTextStyles.screenTitle),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                'Satu menit, lewat kanal resmi OJK.',
-                style: AppTextStyles.body,
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              const InfoBanner(
-                tone: InfoBannerTone.warning,
-                icon: Icons.warning_amber_rounded,
-                message:
-                    'Nama aplikasi belum tentu sama dengan nama perusahaan '
-                    'berizin. Cocokkan perusahaan, aplikasi, dan domain.',
-              ),
-              const SizedBox(height: AppSpacing.md),
-              PrimaryButton(
-                label: 'Buka WhatsApp OJK',
-                icon: Icons.chat_bubble_outline_rounded,
-                onPressed: () => _open(context, AppParams.ojkWhatsappUrl),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              SecondaryButton(
-                label: 'Telepon Kontak OJK 157',
-                icon: Icons.phone_outlined,
-                onPressed: () => _open(context, AppParams.ojkPhoneUrl),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              SecondaryButton(
-                label: 'Buka ojk.go.id',
-                icon: Icons.public_rounded,
-                onPressed: () => _open(context, AppParams.ojkWebsiteUrl),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              AppCard(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.md,
-                  vertical: AppSpacing.sm,
                 ),
+                TextButton(
+                  onPressed: () => context.push('/rights'),
+                  child: const Text('Hak saat ditagih'),
+                ),
+              ],
+            ),
+            TextButton(
+              onPressed: () => context.push('/calculator'),
+              child: const Text('Hitung biaya pinjaman'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ChannelCard extends StatelessWidget {
+  const _ChannelCard({
+    required this.icon,
+    required this.background,
+    required this.foreground,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final Color background;
+  final Color foreground;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: '$title, $subtitle',
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadii.card),
+        child: Container(
+          padding: const EdgeInsets.all(AppSpacing.sm + AppSpacing.xxs),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(AppRadii.card),
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: AppSizes.avatar,
+                height: AppSizes.avatar,
+                decoration: BoxDecoration(
+                  color: background,
+                  borderRadius: BorderRadius.circular(AppRadii.avatar),
+                ),
+                child: Icon(icon, color: foreground, size: AppSizes.icon),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  children: const [
-                    Text('Cara cek lewat WhatsApp', style: AppTextStyles.label),
-                    SizedBox(height: AppSpacing.xxs),
-                    StepRow(number: 1, text: 'Buka chat WhatsApp OJK'),
-                    StepRow(number: 2, text: 'Ketik "Menu"'),
-                    StepRow(number: 3, text: 'Pilih "Cek Legalitas"'),
-                    StepRow(
-                      number: 4,
-                      text: 'Ketik nama perusahaan atau aplikasi',
-                    ),
+                  children: [
+                    Text(title, style: AppTextStyles.amount),
+                    const SizedBox(height: AppSpacing.xxs / 2),
+                    Text(subtitle, style: AppTextStyles.small),
                   ],
                 ),
               ),
-              const SizedBox(height: AppSpacing.md),
-              Text(
-                'UpahKu tidak menentukan legal atau ilegal; keputusan ada '
-                'pada OJK. Panduan diperbarui ${AppParams.panduanDiperbarui}.',
-                style: AppTextStyles.small,
+              const Icon(
+                Icons.chevron_right_rounded,
+                color: AppColors.textFaint,
+                size: AppSizes.iconSmall,
               ),
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _StepsCard extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    const steps = [
+      'Buka chat WhatsApp OJK',
+      'Ketik "Menu"',
+      'Pilih "Cek Legalitas"',
+      'Ketik nama perusahaan atau aplikasi',
+    ];
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadii.card),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Cara cek lewat WhatsApp',
+            style: AppTextStyles.cardHeading,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          for (var index = 0; index < steps.length; index++) ...[
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: AppSizes.step,
+                  height: AppSizes.step,
+                  alignment: Alignment.center,
+                  decoration: const BoxDecoration(
+                    color: AppColors.primarySoft,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Text(
+                    '${index + 1}',
+                    style: AppTextStyles.smallStrong.copyWith(
+                      color: AppColors.primaryDark,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: AppSpacing.xxs),
+                    child: Text(steps[index], style: AppTextStyles.bodyMuted),
+                  ),
+                ),
+              ],
+            ),
+            if (index < steps.length - 1) const SizedBox(height: AppSpacing.xs),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _WarningNote extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.sm + AppSpacing.xxs),
+      decoration: BoxDecoration(
+        color: AppColors.warningBg,
+        borderRadius: BorderRadius.circular(AppRadii.card),
+        border: Border.all(color: AppColors.warningBorder),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(
+            Icons.warning_amber_rounded,
+            color: AppColors.warningText,
+            size: AppSizes.icon,
+          ),
+          const SizedBox(width: AppSpacing.xs),
+          Expanded(
+            child: Text(
+              'Nama aplikasi belum tentu sama dengan nama perusahaan '
+              'berizin. Cocokkan perusahaan, aplikasi, dan domainnya. '
+              'UpahKu tidak menentukan legal atau ilegal.',
+              style: AppTextStyles.warning,
+            ),
+          ),
+        ],
       ),
     );
   }

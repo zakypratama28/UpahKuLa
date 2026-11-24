@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/date/calendar.dart';
 import '../../../data/providers.dart';
 import '../../../domain/models/expense.dart';
 
@@ -8,6 +9,7 @@ class AddExpenseState {
     this.amount = 0,
     this.category,
     this.note = '',
+    this.date,
     this.isSaving = false,
     this.error,
   });
@@ -15,6 +17,7 @@ class AddExpenseState {
   final int amount;
   final String? category;
   final String note;
+  final DateTime? date;
   final bool isSaving;
   final String? error;
 
@@ -24,6 +27,7 @@ class AddExpenseState {
     int? amount,
     String? category,
     String? note,
+    DateTime? date,
     bool? isSaving,
     String? error,
     bool clearError = false,
@@ -32,6 +36,7 @@ class AddExpenseState {
       amount: amount ?? this.amount,
       category: category ?? this.category,
       note: note ?? this.note,
+      date: date ?? this.date,
       isSaving: isSaving ?? this.isSaving,
       error: clearError ? null : (error ?? this.error),
     );
@@ -46,7 +51,9 @@ final addExpenseViewModelProvider =
 
 class AddExpenseViewModel extends Notifier<AddExpenseState> {
   @override
-  AddExpenseState build() => const AddExpenseState();
+  AddExpenseState build() {
+    return AddExpenseState(date: dateOnly(ref.read(nowProvider)()));
+  }
 
   void updateAmount(int value) {
     state = state.copyWith(amount: value, clearError: true);
@@ -60,6 +67,10 @@ class AddExpenseViewModel extends Notifier<AddExpenseState> {
     state = state.copyWith(note: value, clearError: true);
   }
 
+  void updateDate(DateTime value) {
+    state = state.copyWith(date: dateOnly(value), clearError: true);
+  }
+
   Future<bool> save() async {
     if (!state.isValid) return false;
     state = state.copyWith(isSaving: true, clearError: true);
@@ -70,7 +81,7 @@ class AddExpenseViewModel extends Notifier<AddExpenseState> {
           .read(expenseRepositoryProvider)
           .addExpense(
             Expense(
-              date: now,
+              date: state.date ?? dateOnly(now),
               amount: state.amount,
               category: state.category!,
               note: cleanNote.isEmpty ? null : cleanNote,

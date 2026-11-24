@@ -21,56 +21,13 @@ class AppLogo extends StatelessWidget {
             color: AppColors.surface,
             borderRadius: BorderRadius.circular(AppRadii.logo),
           ),
-          child: const SizedBox(
-            width: AppSizes.logoMark,
-            height: AppSizes.logoMark,
-            child: CustomPaint(painter: _LogoMarkPainter()),
+          child: Icon(
+            Icons.verified_user_rounded,
+            color: AppColors.primary,
+            size: size * 0.58,
           ),
         ),
       ),
     );
   }
-}
-
-class _LogoMarkPainter extends CustomPainter {
-  const _LogoMarkPainter();
-
-  static const double _viewBox = 24;
-  static const double _strokeWidth = 2.4;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.save();
-    canvas.scale(size.width / _viewBox);
-
-    final mainStroke = Paint()
-      ..color = AppColors.primary
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = _strokeWidth
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-
-    final path = Path()
-      ..moveTo(6, 4)
-      ..lineTo(6, 12)
-      ..arcToPoint(
-        const Offset(18, 12),
-        radius: const Radius.circular(6),
-        clockwise: false,
-      )
-      ..lineTo(18, 4);
-    canvas.drawPath(path, mainStroke);
-
-    final footStroke = Paint()
-      ..color = AppColors.logoMarkFaint
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = _strokeWidth
-      ..strokeCap = StrokeCap.round;
-    canvas.drawLine(const Offset(6, 20), const Offset(18, 20), footStroke);
-
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

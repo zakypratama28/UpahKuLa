@@ -40,4 +40,7 @@ class Bills extends Table {
   BoolColumn get ulangBulanan => boolean().withDefault(const Constant(true))();
   BoolColumn get lunas => boolean().withDefault(const Constant(false))();
   IntColumn get tanggalLunas => integer().nullable()();
+
+  /// Pengingat dikirim H-sekian hari sebelum jatuh tempo.
+  IntColumn get pengingatHari => integer().withDefault(const Constant(3))();
 }

@@ -5,8 +5,11 @@ import 'package:go_router/go_router.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_sizes.dart';
 import '../../../app/theme/app_text.dart';
-import '../../../core/widgets/primary_button.dart';
+import '../../../core/format/rupiah.dart';
+import '../../../core/format/tanggal.dart';
+import '../../../data/providers.dart';
 import '../../auth/viewmodel/auth_viewmodel.dart';
+import '../viewmodel/profile_viewmodel.dart';
 
 class ProfileView extends ConsumerWidget {
   const ProfileView({super.key});
@@ -14,6 +17,8 @@ class ProfileView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(authControllerProvider).user;
+    final profile = ref.watch(payProfileProvider);
+    final cycle = ref.watch(currentCycleProvider);
     final initial = user == null || user.name.isEmpty
         ? 'U'
         : user.name[0].toUpperCase();
@@ -29,145 +34,298 @@ class ProfileView extends ConsumerWidget {
             AppSpacing.xxl,
           ),
           children: [
-            Text('Profil', style: AppTextStyles.screenTitle),
+            const Text('Akun', style: AppTextStyles.screenTitle),
+            const SizedBox(height: AppSpacing.md),
+            _UserCard(
+              initial: initial,
+              name: user?.name ?? 'Pengguna',
+              email: user?.email ?? '-',
+            ),
             const SizedBox(height: AppSpacing.md),
             Container(
-              padding: const EdgeInsets.all(AppSpacing.md),
               decoration: BoxDecoration(
                 color: AppColors.surface,
                 borderRadius: BorderRadius.circular(AppRadii.card),
                 border: Border.all(color: AppColors.border),
               ),
-              child: Row(
+              child: Column(
                 children: [
-                  Container(
-                    width: 56,
-                    height: 56,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: AppColors.primarySoft,
-                      borderRadius: BorderRadius.circular(AppRadii.logo),
-                    ),
-                    child: Text(
-                      initial,
-                      style: AppTextStyles.screenTitle.copyWith(
-                        color: AppColors.primaryDark,
-                      ),
-                    ),
+                  _InfoRow(
+                    label: 'Gaji bulanan',
+                    value: formatRupiah(profile?.salary ?? 0),
                   ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          user?.name ?? 'Pengguna UpahKu',
-                          style: AppTextStyles.cardHeading,
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          user?.email ?? 'Akun lokal',
-                          style: AppTextStyles.bodyMuted,
-                        ),
-                        const SizedBox(height: AppSpacing.xxs),
-                        Text(
-                          'Akun hanya tersimpan di perangkat ini.',
-                          style: AppTextStyles.small,
-                        ),
-                      ],
-                    ),
+                  _InfoRow(
+                    label: 'Gajian berikutnya',
+                    value: cycle == null
+                        ? '-'
+                        : formatTanggalSingkat(cycle.nextPayday),
+                    showDivider: true,
+                  ),
+                  _InfoRow(
+                    label: 'Tabungan',
+                    value: '${profile?.savingsPercent ?? 0}%',
+                    showDivider: true,
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: AppSpacing.lg),
-            _MenuTile(
-              icon: Icons.tune_rounded,
-              label: 'Pengaturan',
-              onTap: () => context.push('/settings'),
-            ),
-            _MenuTile(
-              icon: Icons.verified_user_rounded,
-              label: 'Cek legalitas pinjaman',
-              onTap: () => context.push('/legality'),
-            ),
-            _MenuTile(
-              icon: Icons.info_outline_rounded,
-              label: 'Tentang UpahKu',
-              onTap: () => showAboutDialog(
-                context: context,
-                applicationName: 'UpahKu',
-                applicationVersion: 'MVP 0.1',
-                children: const [
-                  Text(
-                    'Batas belanja harian, pengingat tagihan, dan cek pinjol '
-                    'dalam satu aplikasi. Data keuangan disimpan di perangkat.',
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            PrimaryButton(
-              label: 'Keluar',
-              onPressed: () async {
-                final confirmed = await showDialog<bool>(
-                  context: context,
-                  builder: (context) => AlertDialog(
-                    title: const Text('Keluar dari akun?'),
-                    content: const Text(
-                      'Data keuangan tetap tersimpan di perangkat. Kamu bisa '
-                      'masuk lagi kapan saja.',
-                    ),
-                    actions: [
-                      TextButton(
-                        onPressed: () => Navigator.of(context).pop(false),
-                        child: const Text('Batal'),
-                      ),
-                      FilledButton(
-                        onPressed: () => Navigator.of(context).pop(true),
-                        child: const Text('Keluar'),
-                      ),
-                    ],
-                  ),
-                );
-                if (confirmed != true) return;
-                await ref.read(authControllerProvider).logout();
-                if (!context.mounted) return;
-                context.go('/cover');
-              },
+            const SizedBox(height: AppSpacing.md),
+            _MenuCard(
+              children: [
+                _MenuRow(
+                  icon: Icons.payments_outlined,
+                  title: 'Ubah data gaji',
+                  onTap: () => context.push('/setup/edit'),
+                ),
+                _MenuRow(
+                  icon: Icons.calendar_month_outlined,
+                  title: 'Kelola tagihan',
+                  onTap: () => context.go('/bills'),
+                ),
+                _MenuRow(
+                  icon: Icons.settings_outlined,
+                  title: 'Pengaturan',
+                  onTap: () => context.push('/settings'),
+                ),
+                _MenuRow(
+                  icon: Icons.gavel_outlined,
+                  title: 'Hak saat ditagih',
+                  onTap: () => context.push('/rights'),
+                ),
+                _MenuRow(
+                  icon: Icons.logout_rounded,
+                  title: 'Keluar',
+                  danger: true,
+                  onTap: () => _confirmLogout(context, ref),
+                ),
+              ],
             ),
           ],
         ),
       ),
     );
   }
+
+  Future<void> _confirmLogout(BuildContext context, WidgetRef ref) async {
+    final confirmed = await showModalBottomSheet<bool>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.lg,
+          AppSpacing.xs,
+          AppSpacing.lg,
+          AppSpacing.xl,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Keluar dari UpahKu?', style: AppTextStyles.sheetTitle),
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              'Catatan dan tagihanmu tetap tersimpan di perangkat ini. '
+              'Kamu perlu masuk lagi dengan kata sandi untuk membukanya.',
+              style: AppTextStyles.body,
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => Navigator.of(context).pop(false),
+                    child: const Text('Batal'),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.dangerStrong,
+                    ),
+                    onPressed: () => Navigator.of(context).pop(true),
+                    child: const Text('Ya, keluar'),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+    if (confirmed != true) return;
+    await ref.read(profileViewModelProvider.notifier).logout();
+    if (!context.mounted) return;
+    context.go('/login');
+  }
 }
 
-class _MenuTile extends StatelessWidget {
-  const _MenuTile({
-    required this.icon,
-    required this.label,
-    required this.onTap,
+class _UserCard extends StatelessWidget {
+  const _UserCard({
+    required this.initial,
+    required this.name,
+    required this.email,
   });
 
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
+  final String initial;
+  final String name;
+  final String email;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-      child: ListTile(
-        onTap: onTap,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadii.card),
-          side: const BorderSide(color: AppColors.border),
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.sm + AppSpacing.xxs),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadii.card),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: AppSizes.avatarLarge,
+            height: AppSizes.avatarLarge,
+            alignment: Alignment.center,
+            decoration: const BoxDecoration(
+              color: AppColors.primary,
+              shape: BoxShape.circle,
+            ),
+            child: Text(
+              initial,
+              style: AppTextStyles.onboardingHeadline.copyWith(
+                color: AppColors.onPrimary,
+              ),
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(name, style: AppTextStyles.cardTitle),
+                const SizedBox(height: AppSpacing.xxs / 2),
+                Text(email, style: AppTextStyles.small),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _InfoRow extends StatelessWidget {
+  const _InfoRow({
+    required this.label,
+    required this.value,
+    this.showDivider = false,
+  });
+
+  final String label;
+  final String value;
+  final bool showDivider;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.sm,
+      ),
+      decoration: BoxDecoration(
+        border: showDivider
+            ? const Border(top: BorderSide(color: AppColors.borderSoft))
+            : null,
+      ),
+      child: Row(
+        children: [
+          Expanded(flex: 3, child: Text(label, style: AppTextStyles.bodyMuted)),
+          const SizedBox(width: AppSpacing.sm),
+          Flexible(
+            flex: 2,
+            child: Text(
+              value,
+              textAlign: TextAlign.right,
+              style: AppTextStyles.amount,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MenuCard extends StatelessWidget {
+  const _MenuCard({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadii.card),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        children: [
+          for (var index = 0; index < children.length; index++)
+            Container(
+              decoration: BoxDecoration(
+                border: index > 0
+                    ? const Border(top: BorderSide(color: AppColors.borderSoft))
+                    : null,
+              ),
+              child: children[index],
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MenuRow extends StatelessWidget {
+  const _MenuRow({
+    required this.icon,
+    required this.title,
+    required this.onTap,
+    this.danger = false,
+  });
+
+  final IconData icon;
+  final String title;
+  final VoidCallback onTap;
+  final bool danger;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = danger ? AppColors.danger : AppColors.textBody;
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: AppSpacing.sm,
         ),
-        tileColor: AppColors.surface,
-        leading: Icon(icon, color: AppColors.primary),
-        title: Text(label, style: AppTextStyles.bodyStrong),
-        trailing: const Icon(Icons.chevron_right_rounded),
+        child: Row(
+          children: [
+            Icon(icon, size: AppSizes.icon, color: color),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: Text(
+                title,
+                style: AppTextStyles.bodyStrong.copyWith(color: color),
+              ),
+            ),
+            if (!danger)
+              const Icon(
+                Icons.chevron_right_rounded,
+                size: AppSizes.iconSmall,
+                color: AppColors.textFaint,
+              ),
+          ],
+        ),
       ),
     );
   }
