@@ -1,544 +1,383 @@
-# UpahKu: Gajimu, sampai gajian
+# UpahKu — Panduan Build (Flutter, Front-End Dulu)
 
-Aplikasi mobile Flutter untuk pekerja bergaji UMK di Batam. Aplikasi menghitung **Uang Aman Harian**, mencatat pengeluaran dalam tiga ketukan, dan mengarahkan pengguna ke kanal resmi OJK untuk **cek legalitas pinjol** sebelum meminjam.
+> Gajimu, sampai gajian.
 
-README ini disusun dari dokumen `Mobile_App_Proposal_Upahku_Fahrurzaky.docx` dan materi Sesi 6 (Creational Pattern). Urutannya dari nol: alat, tampilan (front-end) dulu, lalu logika, database, dan fitur lanjutan. Dokumen proposal adalah sumber kebenaran; kalau README ini bertentangan dengan proposal, ikuti proposal.
+UpahKu adalah aplikasi mobile untuk pekerja bergaji bulanan. Aplikasi menghitung **Uang Aman Harian**, mencatat pengeluaran, mengingatkan tagihan, memberi **peringatan dini** saat uang diperkirakan habis sebelum gajian, dan membantu pengguna **menghindari pinjol ilegal** (cek legalitas OJK, kalkulator biaya, panduan hak saat ditagih).
 
----
+Dokumen ini ditulis agar bisa dieksekusi **bertahap di OpenCode**. Mulai dari nol, **tampilan (front-end) dulu**, database menyusul di fase berikutnya.
 
-## 0. Catatan penting sebelum mulai
-
-1. **Akun bersifat lokal.** Revisi desain menambahkan Cover, Daftar, Masuk, Lupa kata sandi, dan Akun/Logout, tetapi tidak memakai server maupun cadangan cloud. Akun dan data keuangan hanya tersimpan di perangkat. Alur baru: Splash, Cover, Daftar/Masuk, Onboarding, Setup, Beranda.
-2. **Video YouTube tidak ikut dipakai.** Tiga tautan video tidak bisa saya buka, jadi README ini tidak mengikuti isinya. Kalau ada langkah di video yang ingin diikuti, sebutkan topiknya dan saya sesuaikan.
-3. **Versi paket tidak saya kunci.** Pakai `flutter pub add <paket>` supaya yang terpasang versi terbaru yang kompatibel, dan baca dokumentasi paketnya saat ada perintah yang berbeda dari yang tertulis di sini.
-4. **Angka UMK, JKP, dan kontak OJK** harus diverifikasi ke sumber resmi sebelum rilis (lihat Bagian 7 proposal). Nilai di README ini hanya nilai bawaan.
-5. **Jadwal kuliah** (cek ulang di E-Learning): AFL 2 (implementasi MVVM) 2 Desember 2026, AFL 3 (unit testing) 16 Desember 2026.
+- Mata kuliah: Mobile Application Development (AFL-1), Universitas Ciputra Surabaya
+- Penyusun: Fahrurzaky Nur Pratama (NIM 1076012514905)
+- Desain UI acuan (28 layar, klik antar-layar): https://claude.ai/artifact/JvQgSdxDwjXj6ffuH614QA
+- Proyek lokal: `C:\dev\upahku`
 
 ---
 
-## 1. Tool dan requirement
+## 0. Cara memakai README ini di OpenCode
 
-### 1.2 Perangkat lunak
+1. Taruh file ini di root proyek (`C:\dev\upahku\README.md`). Salin juga sebagai `AGENTS.md` supaya OpenCode selalu membacanya.
+2. Kerjakan **satu fase per sesi**. Jangan minta semua sekaligus.
+3. Perintah awal tiap fase (ganti nomor fase):
 
-| Tool                                               | Untuk apa                                      | Wajib?          |
-| -------------------------------------------------- | ---------------------------------------------- | --------------- |
-| Ekstensi **Dart** dan **Flutter** (di Antigravity) | Highlight, debug, hot reload                   | Ya              |
-| **Flutter SDK** (channel stable)                   | Framework dan Dart                             | Ya              |
-| **Android Studio**                                 | Android SDK, emulator, lisensi                 | Ya              |
-| **Git** dan akun **GitHub**                        | Versi kode                                     | Ya              |
-| **Node.js LTS**                                    | Menginstal skill agen (`npx`) dan Firebase CLI | Ya untuk Fase 6 |
-| **Figma**                                          | Prototipe untuk presentasi                     | Disarankan      |
-| **Firebase** (paket Spark, gratis)                 | Remote Config dan Crashlytics                  | Mulai Fase 6    |
+   ```
+   Baca README.md. Kerjakan HANYA Fase 1. Ikuti "Aturan main" dan "Kriteria selesai" fase itu.
+   Setelah selesai jalankan flutter analyze, perbaiki semua error, lalu berhenti dan laporkan ringkas.
+   ```
+4. Setelah tiap fase: `flutter analyze`, lalu `flutter run`, cek di HP, baru lanjut fase berikutnya.
+5. Commit tiap fase selesai (`git commit -m "fase 1: tema dan navigasi"`), supaya mudah dibatalkan kalau salah arah.
 
-Flutter punya jadwal rilis stabil sepanjang 2026 (3.41, 3.44, 3.47, dan 3.50 yang dijadwalkan November). Jangan mengunci angka versi; pasang stable terbaru lalu jalankan `flutter --version` dan catat hasilnya di proposal.
+### Aturan main untuk agen (wajib)
 
-### 1.3 Kemampuan yang dipakai
-
-Dasar Dart dan widget Flutter, state management Riverpod, SQL dasar lewat Drift, notifikasi lokal, dan unit test untuk kalkulator.
-
-### 1.4 Biaya
-
-Pengembangan gratis. Publikasi ke Google Play butuh akun pengembang berbayar sekali bayar. iOS butuh Mac dan akun tahunan, jadi rilis awal fokus ke **Android**.
+- Jangan menambah package di luar daftar di bagian 3 tanpa izin.
+- Jangan membuat fitur di luar fase yang diminta.
+- Semua teks tampilan berbahasa Indonesia, mengikuti teks di desain.
+- Jangan menaruh logika bisnis di widget. Hitungan ada di `ViewModel` atau fungsi murni di `domain/`.
+- Semua akses data lewat **interface Repository**. Widget tidak boleh tahu data berasal dari memori atau database.
+- Tombol dan area sentuh minimal 44×44 dp. Kontras teks harus terbaca.
 
 ---
 
-## 2. Instalasi dari nol
+## 1. Kebutuhan sistem (requirements)
 
-### 2.1 Flutter dan Android
+### Di komputer (Windows)
 
-1. Ikuti panduan resmi di <https://docs.flutter.dev/install> untuk sistem operasimu.
-2. Pasang Android Studio, buka sekali, lalu lewat **SDK Manager** pasang Android SDK, _Command-line Tools_, dan _Emulator_.
-3. Terima lisensi dan cek semuanya:
+| Kebutuhan | Keterangan |
+|---|---|
+| Flutter SDK (stable) | Cek dengan `flutter --version` |
+| Dart | Ikut Flutter |
+| Android SDK + platform-tools | Untuk `adb` dan build APK |
+| JDK | Ikut Android Studio, atau JDK 17 |
+| Git | Untuk commit per fase |
+| VS Code atau Android Studio | Hanya untuk melihat kode |
+| OpenCode | Agen pengerja |
 
-```bash
-flutter doctor --android-licenses
-flutter doctor -v
-```
+Jalankan `flutter doctor` dan pastikan Flutter, Android toolchain, dan lisensi Android sudah hijau.
 
-Semua centang hijau untuk Flutter dan Android toolchain sebelum lanjut. Chrome atau Visual Studio boleh kosong karena target kita Android.
+> **Peringatan dari setup Anda:** lokasi Android SDK sekarang `D:\quliah qu\app_fltr` (ada **spasi**). Build masih jalan, tetapi bila nanti muncul galat NDK/Gradle, pindahkan SDK ke folder tanpa spasi (misalnya `D:\android-sdk`), lalu atur ulang dengan `flutter config --android-sdk D:\android-sdk`.
 
-### 2.2 Antigravity
+### Di HP untuk uji coba
 
-1. Unduh dari <https://antigravity.google/download> lalu buka. Saat pertama dibuka kamu akan memilih cara memakainya dan diminta masuk.
-2. Buka menu **Extensions**, cari `Dart`, lalu pasang ekstensi **Dart** dan **Flutter**.
-3. Hubungkan agen ke Dart dan Flutter MCP server supaya agen bisa membaca error analyzer dan pohon widget:
-   - Buka panel Agent (`Ctrl/Cmd + L`), buka menu opsi (`...`), pilih **MCP Store**, cari `Dart`, klik **Install**. Atau buat file `.agents/mcp_config.json` di root proyek:
-
-```json
-{
-  "mcpServers": {
-    "dart": { "command": "dart", "args": ["mcp-server"] }
-  }
-}
-```
-
-4. Pasang skill resmi Dart dan Flutter ke proyek (butuh Node.js), dijalankan di root proyek setelah Fase 1:
-
-```bash
-npx skills add flutter/agent-plugins --skill '*' --agent universal --yes
-npx skills add dart-lang/skills --skill '*' --agent universal --yes
-```
-
-5. Uji: di panel Agent ketik "Jalankan analyzer pada proyek ini dan ringkas hasilnya". Kalau agen bisa menjawab dengan hasil `dart analyze`, integrasi berfungsi.
-
-Jika perintah atau menu berbeda di versimu, ikuti <https://docs.flutter.dev/ai/antigravity>.
-
-### 2.3 Cara bekerja dengan agen
-
-- Berikan **satu tugas kecil per prompt** (satu layar atau satu kalkulator), lalu jalankan aplikasi dan baca kodenya sebelum lanjut.
-- Selalu sertakan nama file, layar, dan user story. Contoh prompt ada di tiap fase di bawah.
-- Simpan aturan proyek (stack, struktur folder, larangan) di `AGENTS.md` di root. Isinya ada di Bagian 9.
-- Commit ke Git setiap fase selesai. Jangan biarkan agen mengubah banyak hal tanpa commit di antaranya.
+- Android dengan **Opsi pengembang** dan **USB debugging** aktif (atau Wireless debugging di Android 11+).
+- Cek koneksi: `flutter devices` harus menampilkan status `device`, bukan `unauthorized` atau `offline`.
+- Jalankan: `flutter run -d <id-perangkat>`.
 
 ---
 
-## 3. Ruang lingkup
+## 2. Ruang lingkup
 
-### 3.1 Rilis 1 (MVP): empat story Must + alur akun lokal
+### Fitur dan user story
 
-| Story | Isi                                    |
-| ----- | -------------------------------------- |
-| US-01 | Setup siklus gajian                    |
-| US-02 | Anggaran otomatis dan Uang Aman Harian |
-| US-03 | Pencatat cepat (tiga ketukan, offline) |
-| US-06 | Cek Legalitas lewat kanal resmi OJK    |
+| ID | Fitur | Layar utama |
+|---|---|---|
+| US-01 | Setup gaji, pola gajian, biaya tetap, tabungan | Setup 1, Setup 2 |
+| US-02 | Uang Aman Harian di beranda | Beranda |
+| US-03 | Catat pengeluaran (CRUD penuh) | Catat, Riwayat, Detail, Ubah, Hapus |
+| US-04 | Peringatan dini uang habis | Peringatan |
+| US-05 | Tagihan dan pengingat H-3, H-1 | Tagihan, Form tagihan, Notifikasi |
+| US-06 | Cek legalitas pinjol lewat kanal resmi OJK | Cek Legalitas |
+| US-07 | Kalkulator biaya pinjaman | Kalkulator |
+| US-08 | Panduan hak saat ditagih | Panduan |
+| US-09 | Parameter resmi (UMK, kontak OJK, tanggal pembaruan) | Pengaturan |
 
-Revisi desain menambahkan akun lokal (Cover, Daftar, Masuk, Lupa kata sandi, Akun/Logout), Riwayat/Ubah/Hapus, Tagihan, Peringatan dini, Notifikasi, Cek Legalitas lengkap, dan Kalkulator Biaya Pinjaman. Semua tetap offline dan tanpa server.
+Tambahan yang diminta untuk tugas: **daftar, masuk, lupa kata sandi, keluar**.
 
-### 3.2 Rilis lanjutan
+### Di luar lingkup (jangan dikerjakan)
 
-| Fitur                     | Status                             |
-| ------------------------- | ---------------------------------- |
-| Peringatan dini           | Diimplementasikan                  |
-| Pengingat tagihan         | Diimplementasikan (daftar tagihan) |
-| Kalkulator biaya pinjaman | Diimplementasikan                  |
-| Remote Config             | Belum                              |
-| Panduan hak saat ditagih  | Belum                              |
-| Ekspor ringkasan PDF      | Belum                              |
+- Aplikasi **tidak memberi vonis** legal atau ilegal. Ia hanya mengarahkan ke kanal resmi OJK.
+- Tidak ada fitur gaji terlambat dan tidak ada konten PHK.
+- Tidak ada server atau API sendiri. Akun bersifat **lokal di perangkat**.
 
-### 3.3 Tidak dibuat
+### Rumus inti
 
-Koneksi ke bank atau e-wallet, pengajuan atau penyaluran pinjaman, basis data legalitas pinjol buatan sendiri, server, cadangan cloud, forum, chatbot AI, dan fitur investasi. Akun bersifat lokal di perangkat.
+```
+Uang Aman Harian = (gaji − biaya tetap − tabungan) ÷ jumlah hari siklus
+Contoh: (5.357.982 − 2.600.000 − 535.798) ÷ 30 = Rp74.073
+
+Perkiraan habis   = hari ini + (sisa uang ÷ rata-rata belanja 7 hari terakhir)
+Peringatan tampil bila tanggal perkiraan < tanggal gajian berikutnya
+
+Kalkulator pinjaman:
+  biaya total        = total dikembalikan − pokok          (1.300.000 − 1.000.000 = 300.000)
+  biaya dari pokok   = biaya ÷ pokok                       (30%)
+  setara per tahun   = (biaya ÷ pokok) ÷ tenor_hari × 365  (≈ 782%)
+  setara hari aman   = total dikembalikan ÷ Uang Aman Harian (≈ 17,5 hari)
+```
+
+Tulis rumus ini sebagai fungsi murni di `lib/domain/` dan **buat unit test** dengan angka contoh di atas.
 
 ---
 
-## 4. Desain UI
+## 3. Tech stack
 
-Gaya: minimalis, profesional, dan hangat. Satu warna aksen (hijau teal) untuk aksi utama, banyak ruang kosong, angka besar untuk informasi terpenting, dan target sentuh minimal 44 px.
+| Lapisan | Pilihan | Fase |
+|---|---|---|
+| Bahasa dan framework | Dart, Flutter (Material 3) | 0 |
+| Arsitektur | **MVVM + Repository** | 0 |
+| State management | `flutter_riverpod` | 0 |
+| Navigasi | `go_router` (utama) dan `MaterialPageRoute` (untuk demo tugas) | 1 |
+| Form | Widget `Form`, `TextFormField`, `validator` | 2 |
+| Font | `google_fonts` (Inter) | 1 |
+| Format tanggal dan rupiah | `intl` | 1 |
+| Grafik | `fl_chart` | 3 |
+| Penyimpanan ringan (sesi, akun fase awal) | `shared_preferences` | 2 |
+| Notifikasi lokal | `flutter_local_notifications` (+ `timezone`) | 4 |
+| Tautan eksternal (WhatsApp, telepon, ojk.go.id) | `url_launcher` | 4 |
+| **Database (fase lanjutan)** | `drift` + `drift_flutter` (SQLite), `build_runner` | 5 |
+| Hash kata sandi (fase DB) | `crypto` (SHA-256 + salt) | 5 |
+| Uji | `flutter_test` | tiap fase |
 
-### 4.1 Token desain
+Pasang dengan `flutter pub add <nama>` agar versi cocok dengan SDK Anda.
 
-| Token                       | Nilai                 | Dipakai untuk                          |
-| --------------------------- | --------------------- | -------------------------------------- |
-| `primary`                   | `#0E7C66`             | Tombol utama, hero Beranda, item aktif |
-| `primarySoft`               | `#E3F3EF`             | Kartu pratinjau, ikon latar            |
-| `primaryBorder`             | `#CFE9E2`             | Garis kartu pratinjau                  |
-| `background`                | `#F6F7F9`             | Latar layar                            |
-| `surface`                   | `#FFFFFF`             | Kartu, input                           |
-| `border`                    | `#E4E7EC` / `#D0D5DD` | Garis kartu / garis input              |
-| `text`                      | `#0F172A`             | Teks utama                             |
-| `textMuted`                 | `#5B6472`             | Teks sekunder                          |
-| `textFaint`                 | `#667085`             | Label navigasi                         |
-| `warningBg` / `warningText` | `#FFF4D6` / `#8A4B08` | Peringatan dan grafik belanja          |
-| `danger`                    | `#B42318`             | Galat validasi dan aksi hapus          |
+### Penerapan Creational Pattern (Sesi 6)
 
-Semua pasangan teks-latar di atas memenuhi kontras 4.5:1. Jangan menandai status hanya dengan warna; tambahkan ikon atau teks.
-
-| Aspek          | Nilai                                                                                 |
-| -------------- | ------------------------------------------------------------------------------------- |
-| Font           | **Inter** (400, 500, 600, 700), dibundel di `assets/fonts/` agar tetap tampil offline |
-| Judul layar    | 24 px, tebal                                                                          |
-| Angka hero     | 42-48 px, tebal                                                                       |
-| Label          | 13-14 px, 600                                                                         |
-| Spasi          | kelipatan 4 dan 8 px; margin layar 20 px                                              |
-| Radius         | tombol 16, input 12, kartu 16, hero 24                                                |
-| Tombol utama   | tinggi 54, penuh lebar                                                                |
-| Navigasi bawah | Beranda, Riwayat, **+ Catat** di tengah, Tagihan, Akun                                |
-| Ikon           | Material Icons rounded atau outline, tanpa emoji                                      |
-
-### 4.2 Komponen yang dibuat sekali lalu dipakai ulang
-
-`PrimaryButton`, `SecondaryButton`, `AppCard`, `LabeledTextField`/`LabeledMoneyField`, `MoneyInput` (format Rupiah sambil mengetik), `CategoryMark`, `AppSegmentedTabs`, `InfoBanner` (hijau dan kuning), `AppPageHeader`, `StepRow`, dan `AppBottomNav`.
+| Pola | Dipakai di UpahKu |
+|---|---|
+| **Singleton** | `SessionManager` (satu sumber status masuk/keluar). Di fase DB juga `AppDatabase`. |
+| **Factory Method** | `AdaptiveButton`/`AdaptiveSwitch`, memilih tampilan Material atau Cupertino sesuai platform. |
+| **Abstract Factory** | `ThemeFactory`, menghasilkan satu keluarga tema (warna, tipografi, bentuk) untuk mode terang dan gelap. |
+| **Builder** | `ExpenseBuilder` (nominal → kategori → catatan → tanggal → `build()`), juga `UserProfileBuilder` untuk setup. |
+| **Prototype** | Tombol "Ulangi bulan depan" pada tagihan: menyalin tagihan lama dengan `clone()`/`copyWith()` lalu menggeser tanggal. |
 
 ---
 
-## 5. Peta layar dan rute
+## 4. Struktur folder
 
-```text
-/splash ──► /cover ──► /onboarding ──► /register ──► /setup ──► /home
-             │           (lewati)                          │
-             └─ /login ──► /forgot-password ────────────────┘
-
-/home (shell)
-  ├─ /home (Beranda)
-  ├─ /home/add               (Catat pengeluaran)
-  ├─ /history                (Riwayat)
-  │     └─ /history/edit/:id (Ubah/Hapus catatan)
-  ├─ /bills                  (Tagihan)
-  ├─ /profile                (Akun)
-  ├─ /legality               (Cek Legalitas)
-  ├─ /warning                (Peringatan dini)
-  ├─ /notifications          (Notifikasi)
-  ├─ /calculator             (Kalkulator Biaya Pinjaman)
-  └─ /settings               (Pengaturan)
+```
+lib/
+  main.dart
+  app.dart                      # MaterialApp.router
+  core/
+    theme/                      # tokens.dart, theme_factory.dart
+    router/                     # app_router.dart (go_router)
+    widgets/                    # komponen bersama (tombol, kartu, field, bottom nav)
+    utils/                      # format rupiah, tanggal
+    session/session_manager.dart
+  domain/
+    models/                     # Expense, Bill, UserProfile, AppNotification
+    logic/                      # safe_daily.dart, forecast.dart, loan_calc.dart
+    repositories/               # antarmuka (abstract class)
+  data/
+    memory/                     # implementasi sementara (Fase 1-4)
+    local/                      # drift: tabel + DAO + implementasi (Fase 5)
+  features/
+    onboarding/  auth/  setup/  home/  expenses/
+    bills/  alerts/  notifications/  legal/  account/
+      view/                     # layar (Widget)
+      viewmodel/                # Riverpod Notifier
+test/
 ```
 
-Aturan pengalihan (`redirect` di `go_router`):
-
-- Belum login: rute selain `/splash`, `/cover`, `/login`, `/register`, `/forgot-password`, dan `/onboarding` diarahkan ke `/cover`.
-- Setup belum selesai: rute lain diarahkan ke `/onboarding` atau `/setup`.
-- Setup sudah selesai: `/onboarding`, `/setup`, `/cover`, `/login`, `/register`, dan `/forgot-password` diarahkan ke `/home`.
-- Onboarding hanya tampil sekali (disimpan di SharedPreferences).
-- Akun dan data keuangan disimpan lokal; tidak ada server atau cadangan cloud.
+Alur dependensi: `view → viewmodel → repository (interface) → data`. Arah sebaliknya dilarang.
 
 ---
 
-## 6. Spesifikasi layar
+## 5. Design tokens (dari desain)
 
-Semua teks antarmuka berbahasa Indonesia. Nominal selalu Rupiah dengan pemisah ribuan (`Rp74.073`). Contoh angka di bawah memakai contoh hitungan Bagian 3.4 proposal.
+| Token | Nilai |
+|---|---|
+| Primer (teal) | `#0E7C66`, tekan: `#0A6553`, latar lembut: `#E7F5F1` |
+| Latar layar | `#F6F7F9` (kartu `#FFFFFF`) |
+| Teks utama / sekunder | `#101828` / `#5B6472` |
+| Garis | `#E4E7EC` (input `#D0D5DD`) |
+| Bahaya | `#D92D20`, teks `#B42318`, latar `#FEF3F2` |
+| Peringatan | latar `#FFF6DB`, garis `#FEDF89`, teks `#8A4B08` |
+| Info / Sukses | `#175CD3` / `#067647` |
+| Font | Inter (400, 500, 600, 700, 800) |
+| Radius | input 14, tombol 16, kartu 18–20 |
+| Ukuran layar acuan | 390×844 |
+| Tinggi tombol / input | 56 / 52, area sentuh minimal 44 |
+| Padding layar | 20 horizontal |
 
-### 6.1 Splash (`/splash`)
-
-- Latar `primary` penuh, logo U putih di kotak rounded, teks **UpahKu**, tagline **Gajimu, sampai gajian.**, dan catatan kecil "Data tersimpan di perangkatmu. Tanpa akun."
-- Perilaku: tampil sekitar 1,2 detik sambil memuat pengaturan, lalu menuju `/onboarding` (pertama kali), `/setup` (onboarding selesai, setup belum), atau `/home`.
-- Jangan menahan pengguna lebih lama dari yang diperlukan untuk memuat data.
-
-### 6.2 Onboarding (`/onboarding`, 3 layar)
-
-Satu `PageView`, tombol **Lanjut**, tautan **Lewati**, dan penunjuk titik. Tidak ada login.
-
-| Layar | Judul                       | Isi                                              |
-| ----- | --------------------------- | ------------------------------------------------ |
-| 1     | Tahu batas belanja hari ini | Kartu contoh Uang Aman Harian                    |
-| 2     | Catat dalam tiga ketukan    | Contoh nominal, kategori, simpan                 |
-| 3     | Cek pinjol sebelum meminjam | Ikon perisai dan tulisan "lewat kanal resmi OJK" |
-
-Layar 3 punya tombol **Mulai** yang menuju `/setup`.
-
-### 6.3 Setup (`/setup`) , US-01
-
-Bidang:
-
-| Bidang                         | Tipe                     | Validasi                                                                              |
-| ------------------------------ | ------------------------ | ------------------------------------------------------------------------------------- |
-| Gaji bersih per bulan          | Rupiah                   | Wajib, lebih dari 0                                                                   |
-| Tanggal gajian tiap bulan      | 1-31                     | Wajib; tanggal 29-31 dipakai sebagai "hari terakhir bulan" jika bulannya lebih pendek |
-| Kos, Kiriman keluarga, Cicilan | Rupiah                   | Opsional, boleh diisi nanti                                                           |
-| Tabungan                       | Pilihan 0%, 5%, 10%, 20% | Bawaan 10%                                                                            |
-
-- Kartu **Uang Aman Harian** di bawah form berubah langsung saat input diubah.
-- Tombol **Mulai pakai** aktif setelah gaji dan tanggal gajian valid. Pesan galat harus jelas ("Gaji harus lebih dari 0").
-- Biaya tetap berupa daftar kartu: ketuk untuk mengubah nama/nominal, hapus, atau tambah biaya lain.
-- Targetnya selesai di bawah dua menit.
-- Pola gajian dua kali sebulan dan mingguan belum tersedia; kontrolnya ditandai agar tidak memberi angka yang menyesatkan.
-
-### 6.4 Beranda (`/home`) , US-02
-
-Dari atas ke bawah:
-
-1. Header tanggal panjang, sapaan "Halo, ...", dan ikon notifikasi dengan badge.
-2. **Hero** hijau: "Uang Aman Hari Ini" berisi batas harian, bilah pemakaian, "Terpakai", "Sisa", "Menuju gajian", dan "Sisa bulan ini".
-3. Kartu peringatan bila uang diperkirakan habis sebelum gajian.
-4. Tiga aksi cepat: Catat, Cek Legalitas, dan Hitung pinjaman.
-5. Daftar "Catatan hari ini" berisi pengeluaran terbaru, dengan tautan **Lihat semua**.
-6. Navigasi bawah: Beranda, Riwayat, **+ Catat**, Tagihan, dan Akun.
-
-Sisa uang aman yang tidak terpakai terbawa ke hari berikutnya. Angka di hero harus berubah seketika setiap ada catatan baru.
-
-### 6.5 Catat pengeluaran (`/home/add`) , US-03
-
-- Alur berlabel **1 · Nominal**, **2 · Kategori**, **3 · Simpan**.
-- Input nominal berupa kolom angka standar dengan pemisah ribuan dan keyboard numerik otomatis.
-- Kategori bawaan: makan, transport, kebutuhan harian, pulsa dan data, kirim keluarga, hiburan, lainnya.
-- Catatan dan tanggal dipilih berdampingan; tanggal tidak boleh melewati hari ini.
-- Status di bawah nominal menunjukkan apakah masih di bawah batas harian.
-- Berfungsi tanpa internet. Catatan bisa diedit dan dihapus dari Riwayat lewat geser kiri.
-
-### 6.6 Cek Legalitas (`/legality`) , US-06
-
-Layar ini **tidak memakai API**. Isinya teks panduan dan tombol.
-
-- Kartu peringatan kuning: nama aplikasi belum tentu sama dengan nama perusahaan berizin; cocokkan perusahaan, aplikasi, dan domain.
-- Tiga kartu kanal: **Buka WhatsApp OJK** (081-157-157-157), **Telepon Kontak OJK 157**, **Buka direktori di ojk.go.id**.
-- Panduan empat langkah: buka chat, ketik "Menu", pilih "Cek Legalitas", ketik nama perusahaan atau aplikasi.
-- Teks kaki: aplikasi tidak menentukan legal atau ilegal, keputusan ada pada OJK, dan tanggal terakhir panduan diperbarui.
-- Nomor, alamat, dan tanggal pembaruan disimpan sebagai **parameter** dengan nilai bawaan tertanam di kode (nantinya dikelola lewat Remote Config).
-
-### 6.7 Layar tambahan setelah revisi desain
-
-| Layar             | Rute                | Isi utama                                                      |
-| ----------------- | ------------------- | -------------------------------------------------------------- |
-| Cover             | `/cover`            | Kenalan produk, tombol Mulai, tautan Masuk                     |
-| Daftar            | `/register`         | Nama, email, kata sandi, konfirmasi, persetujuan privasi       |
-| Masuk             | `/login`            | Email, kata sandi, pesan galat, tautan lupa sandi              |
-| Lupa kata sandi   | `/forgot-password`  | Penjelasan lokal, reset sandi perangkat, konfirmasi            |
-| Riwayat           | `/history`          | Tab minggu/hari/bulan, total, geser untuk ubah dan hapus       |
-| Ubah/Hapus        | `/history/edit/:id` | Nominal, kategori, catatan, tanggal, konfirmasi hapus          |
-| Tagihan           | `/bills`            | Bulan berjalan, tab belum lunas/lunas, tambah, tandai lunas    |
-| Peringatan dini   | `/warning`          | Grafik 7 hari, estimasi uang habis, tiga saran, Cek Legalitas  |
-| Notifikasi        | `/notifications`    | Pengingat tagihan, kelompok hari ini/kemarin, tandai dibaca    |
-| Akun              | `/profile`          | Info akun, siklus gajian, notifikasi, hapus data, logout       |
-| Cek Legalitas     | `/legality`         | Tiga kanal OJK, langkah WhatsApp, peringatan nama perusahaan   |
-| Kalkulator        | `/calculator`       | Biaya pinjaman, persentase, setara hari Uang Aman              |
-
-### 6.8 Pengaturan (`/settings`)
-
-Ubah gaji, tanggal gajian, tabungan; hapus semua data.
+Semua nilai ini harus ada **di satu tempat** (`core/theme/tokens.dart`), tidak boleh ditulis berulang di layar.
 
 ---
 
-## 7. Arsitektur
+## 6. Peta layar dan rute
 
-Pola **MVVM dengan Repository**, folder per fitur, dan **Riverpod** untuk state.
+| # | Layar | Rute `go_router` | Fase |
+|---|---|---|---|
+| 01 | Cover (splash) | `/splash` | 1 |
+| 02–04 | Onboarding 1–3 | `/onboarding/1..3` | 1 |
+| 05 | Daftar | `/daftar` | 2 |
+| 06 | Masuk | `/masuk` | 2 |
+| 28 | Lupa kata sandi | `/lupa` | 2 |
+| 07 | Setup 1: gaji dan pola gajian | `/setup/1` | 2 |
+| 08 | Setup 2: biaya tetap dan tabungan | `/setup/2` | 2 |
+| 09 | Izin notifikasi | `/izin` | 4 |
+| 10 | Beranda | `/beranda` (tab) | 3 |
+| 11 | Beranda hari pertama (kosong) | `/beranda` (kondisi kosong) | 3 |
+| 12 | Catat pengeluaran | `/catat` | 3 |
+| 13 | Riwayat (cari, filter) | `/riwayat` (tab) | 3 |
+| 14 | Detail catatan | `/riwayat/:id` | 3 |
+| 15 | Ubah catatan | `/riwayat/:id/ubah` | 3 |
+| 16 | Hapus (dialog + undo) | dialog dari Detail dan Riwayat | 3 |
+| 17 | Ringkasan pengeluaran | `/ringkasan` | 3 |
+| 18 | Tagihan | `/tagihan` (tab) | 4 |
+| 19 | Form tagihan | `/tagihan/baru`, `/tagihan/:id` | 4 |
+| 20 | Peringatan dini | `/peringatan` | 4 |
+| 21 | Notifikasi | `/notifikasi` | 4 |
+| 22 | Cek Legalitas | `/legalitas` | 4 |
+| 23 | Kalkulator pinjaman | `/kalkulator` | 4 |
+| 24 | Panduan hak saat ditagih | `/panduan` | 4 |
+| 25 | Akun | `/akun` (tab) | 2 |
+| 26 | Pengaturan dan parameter | `/pengaturan` | 4 |
+| 27 | Keluar (bottom sheet) | modal dari Akun | 2 |
 
-```text
-View (widget)  ──watch──►  ViewModel (Notifier)  ──►  Repository  ──►  Drift / SharedPreferences
-      ▲                          │
-      └────────── state ─────────┘          Domain: kalkulator murni (tanpa Flutter)
-```
+Bottom navigation (4 tab): **Beranda, Riwayat, Tagihan, Akun**. Gunakan `StatefulShellRoute` agar tiap tab menyimpan posisinya.
 
-### 7.1 Struktur folder
-
-```text
-upahku/
-├─ AGENTS.md
-├─ assets/fonts/                 # Inter
-├─ lib/
-│  ├─ main.dart
-│  ├─ app/
-│  │  ├─ app.dart                # MaterialApp.router
-│  │  ├─ router.dart             # go_router + redirect
-│  │  └─ theme/                  # app_colors.dart, app_text.dart, app_theme.dart
-│  ├─ core/
-│  │  ├─ format/rupiah.dart      # NumberFormat id_ID, tanpa desimal
-│  │  ├─ params/app_params.dart  # nilai bawaan UMK, kontak OJK
-│  │  └─ widgets/                # komponen bersama (Bagian 4.2)
-│  ├─ domain/
-│  │  ├─ models/                 # Expense, FixedCost, Bill, PayProfile
-│  │  └─ calculators/            # safe_daily_amount.dart, loan_cost.dart, pay_cycle.dart
-│  ├─ data/
-│  │  ├─ db/                     # app_database.dart (Drift), tables
-│  │  └─ repositories/           # expense_repo.dart, settings_repo.dart, bill_repo.dart
-│  └─ features/
-│     ├─ splash/      onboarding/      setup/
-│     ├─ home/        expense/         legality/
-│     └─ bills/       loan_calc/       rights/      settings/   # Rilis 2 dan 3
-│        └─ (tiap fitur: view/ , viewmodel/)
-└─ test/                         # cermin struktur lib/, fokus domain dan viewmodel
-```
-
-Aturan: `domain/` tidak boleh mengimpor Flutter. View tidak boleh mengakses Drift. ViewModel tidak membuat `Widget`.
-
-### 7.2 Pemetaan ke pola kreasional (Sesi 6)
-
-Pakai hanya jika ada kebutuhan nyata; materi Sesi 6 sendiri mengingatkan agar pola tidak dipakai berlebihan.
-
-| Pola                 | Dipakai di UpahKu                                                                                                                                      | Catatan                                                                        |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
-| **Singleton**        | `AppDatabase` dan layanan parameter: satu instance untuk seluruh aplikasi                                                                              | Di Riverpod cukup `Provider` yang membuat satu instance                        |
-| **Factory Method**   | `PayCycle.forPattern(PayPattern.monthly)` yang mengembalikan perhitungan siklus. Rilis 2 menambah `twiceMonthly` dan `weekly` tanpa mengubah pemanggil | Alasan kuat memakai pola ini                                                   |
-| **Builder**          | `BudgetPlanBuilder` yang menyusun rencana langkah demi langkah (gaji, biaya tetap, tabungan, lalu `build()`), dipakai layar Setup                      | Berguna karena objeknya bertahap                                               |
-| **Prototype**        | `copyWith` pada model tak-berubah (`Expense`, `Bill`) dan menyalin tagihan bulanan                                                                     | Cukup `copyWith`, tidak perlu antarmuka khusus                                 |
-| **Abstract Factory** | Tidak dipakai                                                                                                                                          | Tidak ada keluarga objek yang perlu pabrik; sebutkan alasannya saat presentasi |
-
-### 7.3 Penyimpanan
-
-| Data                                                     | Tempat                                                          | Alasan                                                                   |
-| -------------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| Akun pengguna                                            | **Drift (SQLite)** (tabel `Users`)                              | Akun lokal, tanpa server atau cloud                                      |
-| Pengeluaran, biaya tetap, tagihan                        | **Drift (SQLite)**                                              | Inti aplikasi adalah penjumlahan per hari, kategori, dan rentang tanggal |
-| Gaji, tanggal gajian, persen tabungan, status onboarding | **SharedPreferences**                                           | Pengaturan kecil                                                         |
-| Parameter (UMK, kontak OJK, tanggal pembaruan)           | Nilai bawaan di kode, lalu **Firebase Remote Config** (Rilis 2) | Berubah tanpa rilis ulang                                                |
-
-Rencana tabel Drift (sesuaikan nama kolom saat implementasi):
-
-| Tabel         | Kolom                                                                                         |
-| ------------- | --------------------------------------------------------------------------------------------- |
-| `expenses`    | `id`, `tanggal` (UTC, hari), `nominal` (integer Rupiah), `kategori`, `catatan`, `dibuat_pada` |
-| `fixed_costs` | `id`, `nama`, `jenis` (kos, kiriman, cicilan, lainnya), `nominal`                             |
-| `bills`       | `id`, `nama`, `nominal`, `jatuh_tempo`, `ulang_bulanan`, `lunas`, `tanggal_lunas`             |
-
-Simpan uang sebagai **integer Rupiah**, jangan `double`.
+Redirect: belum masuk → `/masuk`. Sudah masuk tapi belum setup → `/setup/1`. Sudah setup → `/beranda`.
 
 ---
 
-## 8. Rencana kerja bertahap
+## 7. Fase pengerjaan
 
-Aturan kerja: selesaikan satu fase, jalankan aplikasi, `flutter analyze`, `flutter test`, lalu commit. Perkiraan waktu mengikuti Bagian 5.4 proposal dan jadwal AFL.
+### Fase 0 — Fondasi proyek
 
-| Fase | Fokus                                                                         | Kira-kira  | Terkait           |
-| ---- | ----------------------------------------------------------------------------- | ---------- | ----------------- |
-| 0    | Instalasi alat                                                                | 1 hari     | ,                 |
-| 1    | Proyek, tema, router (tanpa data)                                             | 1-2 hari   | Sesi 6 (widget)   |
-| 2    | Enam layar MVP, data contoh statis                                            | 3-4 hari   | ,                 |
-| 3    | Kalkulator domain dan unit test                                               | 2 hari     | AFL 3 (awal)      |
-| 4    | Drift, Repository, ViewModel (MVVM)                                           | 4-5 hari   | **AFL 2, 2 Des**  |
-| 5    | Poles: validasi, kondisi kosong, aksesibilitas                                | 2 hari     | ,                 |
-| 6    | Rilis 2: tagihan, notifikasi, kalkulator pinjaman, Remote Config, Crashlytics | 1-2 minggu | ,                 |
-| 7    | Pengujian akhir, APK rilis                                                    | 3-4 hari   | **AFL 3, 16 Des** |
+**Tugas**
+1. Pastikan `flutter doctor` bersih, proyek ada di `C:\dev\upahku`.
+2. Pasang package fase 0–1: `flutter_riverpod`, `go_router`, `google_fonts`, `intl`.
+3. Buat struktur folder bagian 4 (file kosong atau placeholder).
+4. `main.dart` membungkus `ProviderScope`, `app.dart` memakai `MaterialApp.router`.
 
-### Fase 0: Alat
+**Kriteria selesai**
+- `flutter analyze` tanpa error, `flutter run` menampilkan layar placeholder di HP.
 
-Selesaikan Bagian 2. Selesai jika `flutter doctor -v` bersih dan Antigravity bisa menjalankan analyzer lewat agen.
+### Fase 1 — Tema, komponen, navigasi, pembuka (layar 01–04)
 
-### Fase 1: Proyek dan fondasi tampilan
+**Tugas**
+1. `tokens.dart` dan `ThemeFactory` (Abstract Factory) dengan tema terang. Tema gelap boleh menyusul.
+2. Komponen bersama: `PrimaryButton`, `SecondaryButton`, `AppCard`, `AppTextField`, `SegmentedTabs`, `BannerInfo`, `BottomNav`. Satu komponen, satu file.
+3. `AdaptiveButton` dan `AdaptiveSwitch` (Factory Method).
+4. Konfigurasi `go_router` lengkap dengan seluruh rute di bagian 6 (layar yang belum dibuat diisi placeholder).
+5. Layar Splash, Onboarding 1–3 (ada tombol Lewati, indikator titik, Lanjut/Kembali; akhir onboarding menuju `/daftar`).
+6. Satu layar memakai `Navigator.push(MaterialPageRoute(...))`, misalnya dari Onboarding 3 ke halaman "Kebijakan data" sederhana. Ini untuk demo tugas MaterialPageRoute.
 
-```bash
-flutter create --org id.upahku --platforms=android upahku
-cd upahku
-flutter pub add flutter_riverpod go_router intl shared_preferences url_launcher
-flutter pub add --dev flutter_lints mocktail
-git init && git add . && git commit -m "Proyek awal"
-```
+**Kriteria selesai**
+- Splash otomatis ke Onboarding 1, lalu bisa maju-mundur sampai Daftar.
+- Tampilan sama dengan desain di HP (warna, jarak, font).
 
-Tugas: unduh Inter ke `assets/fonts/` dan daftarkan di `pubspec.yaml`, buat `app_theme.dart` dari token Bagian 4.1, buat `router.dart` berisi semua rute Bagian 5 dengan layar kosong, buat komponen bersama (Bagian 4.2).
+### Fase 2 — Akun lokal dan setup (layar 05–08, 25, 27, 28)
 
-Prompt untuk agen:
+**Tugas**
+1. Model `UserProfile`, `AuthRepository` (interface) dan implementasi sementara memakai `shared_preferences`.
+2. `SessionManager` sebagai **Singleton**.
+3. **Daftar**: nama, email, kata sandi, konfirmasi, checkbox setuju. Validasi memakai `Form` + `validator`:
+   - email berformat benar (pesan: "Format email belum lengkap"),
+   - kata sandi minimal 8 karakter, ada indikator kekuatan,
+   - konfirmasi harus sama.
+4. **Masuk**: email dan kata sandi, galat "Email atau kata sandi salah" dengan sisa percobaan (maks 3). Tombol sidik jari cukup tampilan dulu.
+5. **Lupa kata sandi**: karena akun lokal, tawarkan atur ulang akun (hapus data lokal) lalu ke Daftar. Dialog konfirmasi wajib.
+6. **Setup 1 dan 2** memakai `UserProfileBuilder` (Builder): gaji, pola gajian (bulanan/mingguan/dua mingguan), tanggal gajian, biaya tetap (tambah/hapus baris), tabungan 0/5/10/20%. Kartu rumus menampilkan Uang Aman Harian secara langsung saat input berubah.
+7. **Akun** dan **Keluar** (bottom sheet konfirmasi, lalu ke `/masuk`).
+8. Aktifkan aturan redirect router.
 
-```text
-Proyek Flutter ini bernama UpahKu (lihat README.md dan AGENTS.md). Kerjakan Fase 1:
-1. Buat lib/app/theme dengan ThemeData Material 3 memakai token warna dan tipografi di README Bagian 4.1, font Inter dari assets.
-2. Buat lib/app/router.dart dengan go_router untuk rute di README Bagian 5, tiap layar sementara berisi Scaffold dengan judul.
-3. Buat komponen di lib/core/widgets: PrimaryButton, SecondaryButton, AppCard, MoneyInput, CategoryChip.
-Jangan menambah paket lain. Jalankan flutter analyze dan perbaiki semua peringatan.
-```
+**Kriteria selesai**
+- Daftar → setup → masuk ke beranda placeholder. Keluar lalu Masuk kembali berhasil. Tutup-buka aplikasi tetap masuk.
+- Unit test `safe_daily.dart` lulus dengan contoh Rp74.073.
 
-Selesai jika aplikasi berjalan di emulator, tema terlihat benar, dan semua rute bisa dibuka.
+### Fase 3 — Beranda dan CRUD pengeluaran (layar 10–17)
 
-### Fase 2: Enam layar MVP dengan data contoh
+**Tugas**
+1. `Expense` model, `ExpenseRepository` (interface) dan `InMemoryExpenseRepository` berisi data contoh dari desain.
+2. **Beranda**: kartu Uang Aman hari ini, banner peringatan (muncul bila forecast menandakan), aksi cepat (Catat, Cek Legalitas, Hitung pinjaman), catatan hari ini. Kondisi kosong untuk hari pertama.
+3. **Create**: layar Catat dengan nominal, kategori (kotak pilihan), catatan, tanggal. Pakai `ExpenseBuilder`.
+4. **Read**: Riwayat dikelompokkan per tanggal, ada cari dan filter kategori, total di atas daftar.
+5. **Update**: layar Ubah dengan data terisi.
+6. **Delete**: dialog konfirmasi, lalu snackbar **Urungkan**. Geser baris untuk Ubah/Hapus.
+7. **Ringkasan**: `fl_chart` batang per hari dan rincian per kategori.
+8. Semua form pakai `Form` + `validator` (nominal wajib dan > 0).
 
-Bangun layar sesuai Bagian 6.1-6.6 dan cocokkan dengan desain UI. Gunakan angka contoh yang ditulis langsung (hard-coded) dulu. Tujuannya tampilan, bukan logika.
+**Kriteria selesai**
+- Tambah, lihat, ubah, hapus, dan urungkan hapus berfungsi. Uang Aman di beranda ikut berubah.
+- Data hilang saat aplikasi ditutup **adalah normal** di fase ini (belum ada database).
 
-Prompt untuk agen (satu per layar):
+### Fase 4 — Tagihan, peringatan, notifikasi, anti-pinjol (layar 09, 18–24, 26)
 
-```text
-Buat layar Beranda di lib/features/home/view/home_view.dart sesuai README Bagian 6.4 dan desain UI.
-Pakai komponen di lib/core/widgets dan token tema, jangan menulis warna atau ukuran mentah.
-Data sementara: uang aman hari ini Rp42.073 dari batas Rp74.073, terpakai Rp32.000, gajian 9 hari lagi, tabungan Rp535.798.
-Pastikan tidak ada overflow di lebar 360 dp dan teks tetap terbaca di skala font 1.3.
-```
+**Tugas**
+1. `Bill` model, `BillRepository` + versi memori. Daftar tagihan, **Tandai lunas** (otomatis mencatat pengeluaran), FAB tambah.
+2. Form tagihan: nama, nominal, jatuh tempo, pengulangan, pengingat H-3/H-1/hari-H. Tombol **Ulangi bulan depan** memakai `clone()` (Prototype).
+3. **Peringatan dini**: fungsi `forecast.dart`, teks "Uang diperkirakan habis <tanggal>", grafik 7 hari dengan garis batas aman, tiga langkah saran.
+4. **Notifikasi**: daftar dikelompokkan hari ini/kemarin, tandai semua dibaca. Jadwalkan notifikasi lokal untuk pengingat tagihan dan peringatan dini. Layar **Izin notifikasi** meminta izin Android 13+.
+5. **Cek Legalitas**: tiga tombol kanal resmi lewat `url_launcher` (WhatsApp OJK 081-157-157-157, telepon 157, ojk.go.id). Tampilkan peringatan bahwa nama aplikasi belum tentu sama dengan nama perusahaan berizin. **Tanpa vonis dari aplikasi.**
+6. **Kalkulator pinjaman** memakai `loan_calc.dart` (rumus bagian 2) dan **Panduan hak saat ditagih**.
+7. **Pengaturan**: toggle notifikasi, parameter resmi (UMK acuan, kontak OJK, tanggal pembaruan; simpan sebagai konstanta/berkas JSON lokal), tombol Hapus semua data (dengan konfirmasi).
 
-Selesai jika keenam layar tampil sesuai desain, navigasi berjalan sesuai Bagian 5, dan tidak ada overflow di layar kecil.
+**Kriteria selesai**
+- Notifikasi muncul di HP pada waktu yang dijadwalkan.
+- Semua tombol di layar legalitas membuka WhatsApp, dialer, dan browser dengan benar.
+- Unit test `loan_calc.dart`: 1.000.000 → 1.300.000 dalam 14 hari menghasilkan biaya 300.000, ≈782% per tahun.
 
-### Fase 3: Logika inti dan unit test
+### Fase 5 — Database (setelah front-end disetujui)
 
-Tulis perhitungan sebagai **fungsi murni di `domain/calculators`**, lalu uji. Jangan diserahkan ke model AI.
+Tujuan: data tersimpan permanen **tanpa mengubah satu pun layar**, karena layar hanya mengenal interface Repository.
 
-Kasus uji wajib (dari proposal):
+**Tugas**
+1. Tambah `drift`, `drift_flutter`, `crypto`; dev: `drift_dev`, `build_runner`.
+2. `AppDatabase` (Singleton) dengan tabel: `users`, `expenses`, `bills`, `notifications`, `settings`.
+3. Implementasi `Drift*Repository` untuk semua interface, di `data/local/`.
+4. Ganti binding provider dari `InMemory*` ke `Drift*`. Cukup di satu file provider.
+5. Pindahkan akun dari `shared_preferences` ke tabel `users`. Kata sandi disimpan sebagai **hash SHA-256 + salt**, jangan teks asli.
+6. Migrasi skema bernomor (`schemaVersion`), dan uji tutup-buka aplikasi.
+7. Jalankan `dart run build_runner build --delete-conflicting-outputs`.
 
-| Kasus                                                                                  | Hasil yang diharapkan                                               |
-| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| Gaji 5.357.982, kos 1.800.000, kiriman 500.000, cicilan 300.000, tabungan 10%, 30 hari | Tabungan 535.798, sisa 2.222.184, Uang Aman Harian **74.073**       |
-| Pinjam 1.000.000, kembali 1.300.000, 14 hari                                           | Biaya 300.000, 30%, setara sekitar **782%** per tahun               |
-| Biaya tetap melebihi gaji                                                              | Uang Aman Harian 0 dan peringatan, bukan angka negatif              |
-| Tanggal gajian hari ini                                                                | Sisa hari dihitung sebagai satu hari penuh, tidak ada pembagian nol |
-| Tanggal gajian 31 pada bulan 30 hari                                                   | Dipakai hari terakhir bulan                                         |
-| Tabungan 0%                                                                            | Seluruh sisa gaji dibagi rata                                       |
+**Kriteria selesai**
+- Tambah catatan, tutup paksa aplikasi, buka lagi: data masih ada.
+- Tes repository memakai database in-memory Drift lulus.
+- "Hapus semua data" benar-benar mengosongkan tabel.
 
-Rumus: `Uang Aman Harian = (gaji − biaya tetap − tabungan) ÷ jumlah hari sampai gajian berikutnya`, dibulatkan ke Rupiah terdekat. Sisa uang aman hari ini yang tidak terpakai terbawa ke hari berikutnya.
+> Catatan: Sesi 8 perkuliahan membahas MVVM dengan SQLite, jadi Fase 5 sejalan dengan materi tersebut.
 
-### Fase 4: Drift, Repository, dan ViewModel (AFL 2)
+### Fase 6 — Pemolesan dan serah
 
-```bash
-flutter pub add drift drift_flutter path_provider
-flutter pub add --dev drift_dev build_runner
-dart run build_runner build --delete-conflicting-outputs
-```
-
-Ikuti dokumentasi Drift terbaru untuk pengaturan koneksi. Tugas: tabel `expenses`, `fixed_costs`, `bills`; `ExpenseRepository` dan `SettingsRepository`; ViewModel (`Notifier` atau `AsyncNotifier`) untuk Setup, Beranda, dan Catat; hubungkan View ke ViewModel dan hapus data contoh.
-
-Selesai jika mencatat pengeluaran mengubah angka di Beranda seketika dan data tetap ada setelah aplikasi ditutup dan dibuka lagi, tanpa internet.
-
-### Fase 5: Poles
-
-Validasi pesan galat, kondisi kosong (belum ada catatan), status memuat dan galat dengan `AsyncValue`, konfirmasi hapus, semantics untuk pembaca layar, dan uji di ponsel asli dengan font diperbesar.
-
-Cek Legalitas: tambahkan di `AndroidManifest.xml` (di dalam `<manifest>`):
-
-```xml
-<queries>
-  <intent><action android:name="android.intent.action.VIEW"/><data android:scheme="https"/></intent>
-  <intent><action android:name="android.intent.action.DIAL"/><data android:scheme="tel"/></intent>
-</queries>
-```
-
-Format tautan: WhatsApp `https://wa.me/6281157157157`, telepon `tel:157`, situs `https://www.ojk.go.id`. Buka dengan `url_launcher` dan tampilkan pesan jika gagal dibuka.
-
-### Fase 6: Rilis 2
-
-```bash
-flutter pub add flutter_local_notifications timezone fl_chart
-flutter pub add firebase_core firebase_remote_config firebase_crashlytics
-dart pub global activate flutterfire_cli
-flutterfire configure
-```
-
-Urutan: (1) Tagihan dan pengingat H-3 dan H-1, (2) Peringatan dini (aktif setelah minimal 3 hari data, notifikasi maksimal sekali sehari), (3) Kalkulator Biaya Pinjaman, (4) pola gajian dua kali sebulan dan mingguan lewat Factory Method, (5) Remote Config dengan nilai bawaan tertanam, (6) Crashlytics.
-
-Titik tersulit (Bagian 5.5 proposal): notifikasi terjadwal di Android dibatasi mode hemat baterai dan izin notifikasi (Android 13 ke atas). Uji di beberapa ponsel, bukan hanya emulator.
-
-### Fase 7: Pengujian dan rilis (AFL 3)
-
-Unit test untuk semua kalkulator dan ViewModel (`flutter test`), widget test untuk Setup dan Catat, lalu:
-
-```bash
-flutter build apk --release
-```
-
-Uji APK di ponsel asli, ubah ikon dan nama aplikasi, dan pastikan tidak ada izin SMS, kontak, atau rekening bank.
+- Ikon aplikasi dan nama aplikasi "UpahKu".
+- Tangani layar kecil (tes 360 dp) dan teks diperbesar (skala 1,3).
+- Label aksesibilitas pada ikon dan tombol ikon.
+- `flutter build apk --release`, uji instal di HP.
+- Perbarui README dengan cara jalan dan tangkapan layar.
 
 ---
 
-## 9. Isi `AGENTS.md` (simpan di root proyek)
+## 8. Checklist untuk tugas "Sesi 6: Flutter Widgets Assignment"
 
-```markdown
-# UpahKu: aturan proyek
+Tugas meminta penerapan widget Flutter pada aplikasi serta tiga tutorial. Pastikan semuanya terlihat saat rekaman:
 
-- Flutter (Dart), target Android dulu. Arsitektur MVVM dengan Repository, folder per fitur.
-- State: Riverpod (Notifier/AsyncNotifier). Navigasi: go_router. DB: Drift. Pengaturan kecil: SharedPreferences.
-- Tidak ada server atau cadangan cloud. Akun bersifat lokal di perangkat; data keuangan hanya di perangkat.
-- Uang disimpan sebagai integer Rupiah, bukan double. Format lewat core/format/rupiah.dart.
-- Perhitungan keuangan adalah fungsi murni di lib/domain/calculators dan wajib punya unit test. Jangan memakai AI untuk menghitung.
-- Tidak boleh menulis warna, ukuran, atau radius mentah di layar; pakai token di lib/app/theme.
-- View tidak boleh mengakses Drift; ViewModel tidak membuat widget; domain tidak mengimpor Flutter.
-- Cek Legalitas tidak memakai API dan tidak memberi vonis legal/ilegal; arahkan ke kanal resmi OJK.
-- Semua teks antarmuka berbahasa Indonesia.
-- Tiap perubahan: jalankan flutter analyze dan flutter test sebelum commit.
-- Tambah paket hanya bila diminta, lewat flutter pub add.
+- [ ] **GoRouter**: pindah layar lewat `context.go`/`context.push`, bottom nav dengan `StatefulShellRoute`, parameter rute `:id`.
+- [ ] **MaterialPageRoute**: minimal satu perpindahan layar dengan `Navigator.push`.
+- [ ] **Flutter Form**: Daftar, Masuk, Setup, Catat, dan Form tagihan dengan validasi.
+- [ ] Widget yang beragam: `ListView`, `Card`, `TextFormField`, `Switch`, `SegmentedButton`, `Dialog`, `SnackBar`, `BottomSheet`, `Dismissible`, `Chart`.
+- [ ] Creational pattern terlihat di kode (bagian 3).
+- [ ] Rekaman Zoom layar penuh dan wajah, diunggah ke Google Drive dengan akses **Anyone with the link**, lalu tautannya dikumpulkan ke E-learn.
+
+> Catatan jujur: tiga video YouTube yang Anda lampirkan tidak bisa saya buka, jadi isinya belum dipakai. Fase 1–2 sudah mencakup tiga topik tutorial berdasarkan judul di dokumen Sesi 6. Bila video memuat gaya kode khusus, sebutkan ke agen sebelum Fase 1.
+
+---
+
+## 9. Menjalankan dan mengatasi masalah
+
+```powershell
+cd C:\dev\upahku
+flutter pub get
+flutter analyze
+flutter test
+flutter devices
+flutter run -d <id-perangkat>
 ```
 
----
-
-## 10. Daftar periksa
-
-**Sebelum menyebut MVP selesai**
-
-- [ ] Splash, Cover, Daftar, Masuk, Lupa kata sandi, Onboarding, Setup, Beranda, Catat, Riwayat, Ubah/Hapus, Tagihan, Peringatan, Notifikasi, Akun, Cek Legalitas, dan Kalkulator sesuai desain
-- [ ] Akun lokal bekerja tanpa server dan data tetap ada setelah logout/masuk ulang
-- [ ] Uang Aman Harian contoh proposal menghasilkan **74.073**
-- [ ] Mencatat pengeluaran bekerja saat mode pesawat
-- [ ] Data tetap ada setelah aplikasi dimatikan
-- [ ] Tiga tombol Cek Legalitas membuka WhatsApp, panggilan, dan peramban
-- [ ] Tidak ada overflow di lebar 360 dp dan font diperbesar
-- [ ] `flutter analyze` bersih dan `flutter test` hijau
-- [ ] Nomor OJK dan tanggal panduan diverifikasi ke sumber resmi
-
-**Masalah umum**
-
-| Gejala                                             | Tindakan                                                                  |
-| -------------------------------------------------- | ------------------------------------------------------------------------- |
-| `flutter doctor` mengeluh lisensi Android          | `flutter doctor --android-licenses`                                       |
-| Kode Drift tidak ditemukan (`*.g.dart` hilang)     | `dart run build_runner build --delete-conflicting-outputs`                |
-| Tombol WhatsApp atau telepon tidak membuka apa pun | Cek blok `<queries>` di `AndroidManifest.xml` (Fase 5)                    |
-| Notifikasi tidak muncul di HP tertentu             | Cek izin notifikasi dan pengecualian mode hemat baterai                   |
-| Agen mengubah banyak file sekaligus                | Batalkan, perkecil tugas per prompt, dan commit lebih sering              |
-| Antigravity gagal memuat ekstensi                  | Coba lagi nanti; unduh ekstensi Dart dan Flutter secara manual jika perlu |
+| Masalah | Langkah |
+|---|---|
+| `flutter devices` tidak menampilkan HP | Colok ulang kabel, ganti port/kabel, pasang driver USB Samsung, terima dialog izin USB debugging di HP |
+| Status `unauthorized` | Di Opsi pengembang pilih **Revoke USB debugging authorizations**, sambungkan ulang, setujui |
+| ADB macet | `adb kill-server` lalu `adb start-server` |
+| Tanpa kabel (Android 14) | Opsi pengembang → Wireless debugging → Pair with pairing code, lalu `adb pair IP:PORT_PAIRING` dan `adb connect IP:PORT` |
+| Galat NDK/Gradle | Pindahkan Android SDK ke folder tanpa spasi |
+| Setelah mengubah tabel Drift | `dart run build_runner build --delete-conflicting-outputs` |
 
 ---
 
-## 11. Sumber
+## 10. Definisi selesai (seluruh proyek)
 
-- Proposal: `Mobile_App_Proposal_Upahku_Fahrurzaky.docx` (Bagian 3-6)
-- Materi: Sesi 6, Design Pattern: Creational Pattern (UCO E-Learning)
-- Flutter dan Antigravity: <https://docs.flutter.dev/ai/antigravity>, <https://docs.flutter.dev/install>
-- Dart dan Flutter MCP server: <https://docs.flutter.dev/ai/get-started>
+- 28 layar tampil sesuai desain dan bisa dinavigasi.
+- Alur lengkap: buka aplikasi → daftar → setup → catat pengeluaran → lihat peringatan → cek legalitas → keluar → masuk lagi.
+- CRUD pengeluaran dan tagihan berfungsi, data tetap setelah aplikasi ditutup (Fase 5).
+- `flutter analyze` bersih dan `flutter test` lulus.
+- Aplikasi tidak memberi vonis legalitas pinjol dan tidak mengirim data ke server.
