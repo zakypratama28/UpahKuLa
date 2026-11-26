@@ -94,10 +94,7 @@ class NotificationSettingsViewModel
   /// Kegagalan penjadwalan tidak boleh mengganggu penyimpanan pengaturan.
   Future<void> syncSchedules() async {
     try {
-      final bills = await ref
-          .read(billRepositoryProvider)
-          .watchAll()
-          .first;
+      final bills = await ref.read(billRepositoryProvider).watchAll().first;
       await ref
           .read(notificationServiceProvider)
           .sync(
@@ -114,9 +111,9 @@ class NotificationSettingsViewModel
     final granted = await ref
         .read(notificationServiceProvider)
         .requestPermission();
-    await ref.read(settingsRepositoryProvider).setNotificationPermissionAsked(
-      true,
-    );
+    await ref
+        .read(settingsRepositoryProvider)
+        .setNotificationPermissionAsked(true);
     if (granted) {
       state = state.copyWith(notificationsEnabled: true);
       await ref.read(settingsRepositoryProvider).setNotificationsEnabled(true);
@@ -126,9 +123,9 @@ class NotificationSettingsViewModel
   }
 
   Future<void> skipPermission() async {
-    await ref.read(settingsRepositoryProvider).setNotificationPermissionAsked(
-      true,
-    );
+    await ref
+        .read(settingsRepositoryProvider)
+        .setNotificationPermissionAsked(true);
     state = state.copyWith(notificationsEnabled: false);
     await ref.read(settingsRepositoryProvider).setNotificationsEnabled(false);
   }

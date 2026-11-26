@@ -34,7 +34,10 @@ class ExpenseDetailView extends ConsumerWidget {
           data: (item) {
             if (item == null) {
               return Center(
-                child: Text('Catatan tidak ditemukan.', style: AppTextStyles.body),
+                child: Text(
+                  'Catatan tidak ditemukan.',
+                  style: AppTextStyles.body,
+                ),
               );
             }
             return _Body(expense: item);
@@ -158,7 +161,7 @@ class _Body extends ConsumerWidget {
         PrimaryButton(
           label: 'Ubah catatan',
           onPressed: () async {
-            await context.push('/history/edit/${expense.id}');
+            await context.push('/riwayat/edit/${expense.id}');
             ref.invalidate(expenseByIdProvider(expense.id!));
           },
         ),
@@ -203,10 +206,7 @@ class _DetailRow extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            flex: 3,
-            child: Text(label, style: AppTextStyles.bodyMuted),
-          ),
+          Expanded(flex: 3, child: Text(label, style: AppTextStyles.bodyMuted)),
           const SizedBox(width: AppSpacing.sm),
           Flexible(
             flex: 5,

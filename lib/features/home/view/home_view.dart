@@ -76,7 +76,7 @@ class _HomeViewState extends ConsumerState<HomeView>
                 name: name,
                 date: now,
                 unreadCount: notifications.unreadCount,
-                onNotifications: () => context.push('/notifications'),
+                onNotifications: () => context.push('/notifikasi'),
               ),
               const SizedBox(height: AppSpacing.md),
               _HeroCard(state: state),
@@ -86,14 +86,14 @@ class _HomeViewState extends ConsumerState<HomeView>
                 const SizedBox(height: AppSpacing.sm),
                 _WarningCard(
                   forecast: state.forecast,
-                  onTap: () => context.push('/warning'),
+                  onTap: () => context.push('/peringatan'),
                 ),
               ],
               const SizedBox(height: AppSpacing.sm),
               _QuickActions(
-                onAdd: () => context.push('/home/add'),
-                onLegality: () => context.push('/legality'),
-                onCalculator: () => context.push('/calculator'),
+                onAdd: () => context.push('/catat'),
+                onLegality: () => context.push('/legalitas'),
+                onCalculator: () => context.push('/kalkulator'),
               ),
               const SizedBox(height: AppSpacing.md),
               Row(
@@ -105,14 +105,14 @@ class _HomeViewState extends ConsumerState<HomeView>
                     ),
                   ),
                   TextButton(
-                    onPressed: () => context.go('/history'),
+                    onPressed: () => context.go('/riwayat'),
                     child: const Text('Lihat semua'),
                   ),
                 ],
               ),
               const SizedBox(height: AppSpacing.xxs),
               if (state.todayExpenses.isEmpty)
-                _EmptyToday(onAdd: () => context.push('/home/add'))
+                _EmptyToday(onAdd: () => context.push('/catat'))
               else
                 _TodayCard(expenses: state.todayExpenses),
             ],
@@ -605,10 +605,7 @@ class _EmptyToday extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Belum ada catatan hari ini',
-            style: AppTextStyles.sectionTitle,
-          ),
+          Text('Belum ada catatan hari ini', style: AppTextStyles.sectionTitle),
           const SizedBox(height: AppSpacing.xxs),
           Text(
             'Catat pengeluaran pertamamu. Cukup tiga ketukan: nominal, '

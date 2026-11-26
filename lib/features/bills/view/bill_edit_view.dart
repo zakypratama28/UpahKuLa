@@ -27,6 +27,7 @@ class BillEditView extends ConsumerStatefulWidget {
 class _BillEditViewState extends ConsumerState<BillEditView> {
   final _nameController = TextEditingController();
   final _amountController = TextEditingController();
+  final _formKey = GlobalKey<FormState>();
   late DateTime _dueDate;
   bool _monthly = true;
   int _reminderDays = 3;
@@ -39,23 +40,19 @@ class _BillEditViewState extends ConsumerState<BillEditView> {
     _dueDate = dateOnly(DateTime.now());
     final id = widget.billId;
     if (id == null) return;
-    ref
-        .read(billRepositoryProvider)
-        .watchAll()
-        .first
-        .then((bills) {
-          if (!mounted) return;
-          final bill = bills.where((item) => item.id == id).firstOrNull;
-          if (bill == null) return;
-          setState(() {
-            _existing = bill;
-            _nameController.text = bill.name;
-            _amountController.text = formatRupiahInput(bill.amount);
-            _dueDate = bill.dueDate;
-            _monthly = bill.monthlyRecurring;
-            _reminderDays = bill.reminderDays;
-          });
-        });
+    ref.read(billRepositoryProvider).watchAll().first.then((bills) {
+      if (!mounted) return;
+      final bill = bills.where((item) => item.id == id).firstOrNull;
+      if (bill == null) return;
+      setState(() {
+        _existing = bill;
+        _nameController.text = bill.name;
+        _amountController.text = formatRupiahInput(bill.amount);
+        _dueDate = bill.dueDate;
+        _monthly = bill.monthlyRecurring;
+        _reminderDays = bill.reminderDays;
+      });
+    });
   }
 
   @override
@@ -76,6 +73,8 @@ class _BillEditViewState extends ConsumerState<BillEditView> {
   }
 
   Future<void> _save(Bill? existing) async {
+    FocusScope.of(context).unfocus();
+    if (!(_formKey.currentState?.validate() ?? false)) return;
     final name = _nameController.text.trim();
     final amount = parseRupiah(_amountController.text);
     if (name.isEmpty || amount <= 0) return;
@@ -97,9 +96,7 @@ class _BillEditViewState extends ConsumerState<BillEditView> {
       await repository.update(bill);
     }
     ref.invalidate(billsProvider);
-    await ref
-        .read(notificationSettingsProvider.notifier)
-        .syncSchedules();
+    await ref.read(notificationSettingsProvider.notifier).syncSchedules();
     if (!mounted) return;
     context.pop();
   }
@@ -107,105 +104,108 @@ class _BillEditViewState extends ConsumerState<BillEditView> {
   @override
   Widget build(BuildContext context) {
     final existing = _existing;
-    final canSave =
-        _nameController.text.trim().isNotEmpty &&
-        parseRupiah(_amountController.text) > 0 &&
-        !_saving;
 
     return Scaffold(
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            AppSpacing.sm,
-            AppSpacing.lg,
-            AppSpacing.xxl,
-          ),
-          children: [
-            AppPageHeader(
-              title: existing == null ? 'Tambah tagihan' : 'Ubah tagihan',
-              onBack: () => context.pop(),
+      body: Form(
+        key: _formKey,
+        child: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.sm,
+              AppSpacing.lg,
+              AppSpacing.xxl,
             ),
-            const SizedBox(height: AppSpacing.md),
-            LabeledTextField(
-              label: 'Nama tagihan',
-              controller: _nameController,
-              hint: 'Paket internet',
-              onChanged: (_) => setState(() {}),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            LabeledMoneyField(
-              label: 'Nominal',
-              controller: _amountController,
-              onChanged: (_) => setState(() {}),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            const AppFieldLabel('Tanggal jatuh tempo'),
-            InkWell(
-              onTap: _pickDate,
-              borderRadius: BorderRadius.circular(AppRadii.field),
-              child: Container(
-                height: AppSizes.input,
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(AppRadii.field),
-                  border: Border.all(color: AppColors.borderStrong),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        formatTanggalSingkat(_dueDate),
-                        style: AppTextStyles.input,
+            children: [
+              AppPageHeader(
+                title: existing == null ? 'Tambah tagihan' : 'Ubah tagihan',
+                onBack: () => context.pop(),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              LabeledTextField(
+                label: 'Nama tagihan',
+                controller: _nameController,
+                hint: 'Paket internet',
+                validator: (value) => (value == null || value.trim().isEmpty)
+                    ? 'Nama tagihan wajib diisi.'
+                    : null,
+                onChanged: (_) => setState(() {}),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              LabeledMoneyField(
+                label: 'Nominal',
+                controller: _amountController,
+                validator: (value) => parseRupiah(value ?? '') <= 0
+                    ? 'Nominal harus lebih dari 0.'
+                    : null,
+                onChanged: (_) => setState(() {}),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              const AppFieldLabel('Tanggal jatuh tempo'),
+              InkWell(
+                onTap: _pickDate,
+                borderRadius: BorderRadius.circular(AppRadii.field),
+                child: Container(
+                  height: AppSizes.input,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.sm,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(AppRadii.field),
+                    border: Border.all(color: AppColors.borderStrong),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          formatTanggalSingkat(_dueDate),
+                          style: AppTextStyles.input,
+                        ),
                       ),
-                    ),
-                    const Icon(
-                      Icons.calendar_month_rounded,
-                      size: AppSizes.iconSmall,
-                      color: AppColors.textFaint,
-                    ),
-                  ],
+                      const Icon(
+                        Icons.calendar_month_rounded,
+                        size: AppSizes.iconSmall,
+                        color: AppColors.textFaint,
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            const AppFieldLabel('Pengulangan'),
-            AppSegmentedTabs(
-              labels: const ['Tiap bulan', 'Sekali saja'],
-              selectedIndex: _monthly ? 0 : 1,
-              onSelected: (index) => setState(() => _monthly = index == 0),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            const AppFieldLabel('Pengingat'),
-            AppSegmentedTabs(
-              labels: const ['H-3', 'H-1', 'Hari H'],
-              selectedIndex: switch (_reminderDays) {
-                3 => 0,
-                1 => 1,
-                _ => 2,
-              },
-              onSelected: (index) => setState(
-                () => _reminderDays = switch (index) {
-                  0 => 3,
-                  1 => 1,
-                  _ => 0,
-                },
+              const SizedBox(height: AppSpacing.md),
+              const AppFieldLabel('Pengulangan'),
+              AppSegmentedTabs(
+                labels: const ['Tiap bulan', 'Sekali saja'],
+                selectedIndex: _monthly ? 0 : 1,
+                onSelected: (index) => setState(() => _monthly = index == 0),
               ),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            PrimaryButton(
-              label: existing == null ? 'Simpan tagihan' : 'Simpan perubahan',
-              isLoading: _saving,
-              onPressed: canSave ? () => _save(existing) : null,
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              'Menandai lunas otomatis mencatat pengeluaran.',
-              textAlign: TextAlign.center,
-              style: AppTextStyles.small,
-            ),
-          ],
+              const SizedBox(height: AppSpacing.md),
+              const AppFieldLabel('Pengingat'),
+              SegmentedButton<int>(
+                segments: const [
+                  ButtonSegment(value: 3, label: Text('H-3')),
+                  ButtonSegment(value: 1, label: Text('H-1')),
+                  ButtonSegment(value: 0, label: Text('Hari H')),
+                ],
+                selected: {_reminderDays},
+                showSelectedIcon: false,
+                onSelectionChanged: (values) =>
+                    setState(() => _reminderDays = values.first),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              PrimaryButton(
+                label: existing == null ? 'Simpan tagihan' : 'Simpan perubahan',
+                isLoading: _saving,
+                onPressed: _saving ? null : () => _save(existing),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                'Menandai lunas otomatis mencatat pengeluaran.',
+                textAlign: TextAlign.center,
+                style: AppTextStyles.small,
+              ),
+            ],
+          ),
         ),
       ),
     );

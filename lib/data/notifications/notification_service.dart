@@ -106,13 +106,7 @@ class NotificationService {
 
   tz.TZDateTime _nextAt(int hour) {
     final now = tz.TZDateTime.now(tz.local);
-    var next = tz.TZDateTime(
-      tz.local,
-      now.year,
-      now.month,
-      now.day,
-      hour,
-    );
+    var next = tz.TZDateTime(tz.local, now.year, now.month, now.day, hour);
     if (!next.isAfter(now)) {
       next = next.add(const Duration(days: 1));
     }

@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 
+import '../../../core/session/session_manager.dart';
 import '../../../data/providers.dart';
 import '../../../domain/models/user.dart';
 
@@ -9,9 +10,9 @@ class AuthController extends ChangeNotifier {
   AuthController(this._ref);
 
   final Ref _ref;
+  final SessionManager _session = SessionManager.instance;
 
-  User? _user;
-  User? get user => _user;
+  User? get user => _session.currentUser;
 
   bool _loading = false;
   bool get loading => _loading;
@@ -22,7 +23,12 @@ class AuthController extends ChangeNotifier {
   Future<void> loadCurrentUser() async {
     _loading = true;
     notifyListeners();
-    _user = await _ref.read(authRepositoryProvider).currentUser();
+    final user = await _ref.read(authRepositoryProvider).currentUser();
+    if (user != null) {
+      _session.signIn(user);
+    } else {
+      _session.signOut();
+    }
     _loading = false;
     notifyListeners();
   }
@@ -36,9 +42,11 @@ class AuthController extends ChangeNotifier {
     _error = null;
     notifyListeners();
     try {
-      _user = await _ref
-          .read(authRepositoryProvider)
-          .register(name: name, email: email, password: password);
+      _session.signIn(
+        await _ref
+            .read(authRepositoryProvider)
+            .register(name: name, email: email, password: password),
+      );
       _loading = false;
       notifyListeners();
       return true;
@@ -55,9 +63,11 @@ class AuthController extends ChangeNotifier {
     _error = null;
     notifyListeners();
     try {
-      _user = await _ref
-          .read(authRepositoryProvider)
-          .login(email: email, password: password);
+      _session.signIn(
+        await _ref
+            .read(authRepositoryProvider)
+            .login(email: email, password: password),
+      );
       _loading = false;
       notifyListeners();
       return true;
@@ -77,9 +87,11 @@ class AuthController extends ChangeNotifier {
     _error = null;
     notifyListeners();
     try {
-      _user = await _ref
-          .read(authRepositoryProvider)
-          .resetPassword(email: email, newPassword: newPassword);
+      _session.signIn(
+        await _ref
+            .read(authRepositoryProvider)
+            .resetPassword(email: email, newPassword: newPassword),
+      );
       _loading = false;
       notifyListeners();
       return true;
@@ -93,7 +105,7 @@ class AuthController extends ChangeNotifier {
 
   Future<void> logout() async {
     await _ref.read(authRepositoryProvider).logout();
-    _user = null;
+    _session.signOut();
     notifyListeners();
   }
 

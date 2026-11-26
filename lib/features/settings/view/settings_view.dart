@@ -6,6 +6,7 @@ import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_sizes.dart';
 import '../../../app/theme/app_text.dart';
 import '../../../core/params/app_params.dart';
+import '../../../core/widgets/adaptive_switch.dart';
 import '../../../core/widgets/app_layout.dart';
 import '../../home/viewmodel/home_viewmodel.dart';
 import '../../notifications/viewmodel/notifications_viewmodel.dart';
@@ -50,7 +51,8 @@ class SettingsView extends ConsumerWidget {
                 ),
                 _SwitchRow(
                   title: 'Pengingat catat harian',
-                  subtitle: 'Setiap pukul '
+                  subtitle:
+                      'Setiap pukul '
                       '${AppParams.dailyReminderHour.toString().padLeft(2, '0')}.00',
                   value: settings.dailyReminderEnabled,
                   onChanged: controller.toggleDailyReminder,
@@ -143,7 +145,7 @@ class SettingsView extends ConsumerWidget {
         .clearFinancialData();
     if (!ok || !context.mounted) return;
     ref.invalidate(homeViewModelProvider);
-    context.go('/setup');
+    context.go('/setup/1');
   }
 }
 
@@ -208,7 +210,7 @@ class _SwitchRow extends StatelessWidget {
               ],
             ),
           ),
-          Switch(value: value, onChanged: onChanged),
+          AdaptiveSwitch(value: value, onChanged: onChanged),
         ],
       ),
     );

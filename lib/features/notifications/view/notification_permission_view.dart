@@ -22,17 +22,15 @@ class _NotificationPermissionViewState
 
   Future<void> _allow() async {
     setState(() => _asking = true);
-    await ref
-        .read(notificationSettingsProvider.notifier)
-        .requestPermission();
+    await ref.read(notificationSettingsProvider.notifier).requestPermission();
     if (!mounted) return;
-    context.go('/home');
+    context.go('/beranda');
   }
 
   Future<void> _skip() async {
     await ref.read(notificationSettingsProvider.notifier).skipPermission();
     if (!mounted) return;
-    context.go('/home');
+    context.go('/beranda');
   }
 
   @override

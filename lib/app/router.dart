@@ -7,14 +7,14 @@ import '../app/theme/app_text.dart';
 import '../core/widgets/primary_button.dart';
 import '../data/providers.dart';
 import '../data/repositories/settings_repository.dart';
-import '../features/cover/view/cover_view.dart';
+import '../features/auth/view/login_view.dart';
+import '../features/auth/view/register_view.dart';
+import '../features/auth/view/forgot_password_view.dart';
+import '../features/auth/viewmodel/auth_viewmodel.dart';
 import '../features/bills/view/bill_edit_view.dart';
 import '../features/bills/view/bills_view.dart';
-import '../features/auth/view/login_view.dart';
-import '../features/auth/view/forgot_password_view.dart';
-import '../features/auth/view/register_view.dart';
-import '../features/auth/viewmodel/auth_viewmodel.dart';
 import '../features/calculator/view/calculator_view.dart';
+import '../features/cover/view/cover_view.dart';
 import '../features/expense/view/add_expense_view.dart';
 import '../features/history/view/edit_expense_view.dart';
 import '../features/history/view/expense_detail_view.dart';
@@ -44,16 +44,16 @@ GoRouter createRouter(SettingsRepository settings, AuthController auth) {
       final user = auth.user;
       final onboardingDone = settings.onboardingDone;
       final setupDone = settings.setupComplete;
-      final atOnboarding = location == '/onboarding';
-      final atSetup = location == '/setup';
+      final atOnboarding = location.startsWith('/onboarding');
+      final atSetup = location.startsWith('/setup');
       final atCover = location == '/cover';
-      final atLogin = location == '/login';
-      final atRegister = location == '/register';
-      final atForgot = location == '/forgot-password';
-      final atPermission = location == '/notification-permission';
+      final atMasuk = location == '/masuk';
+      final atDaftar = location == '/daftar';
+      final atLupa = location == '/lupa';
+      final atIzin = location == '/izin';
 
       if (user == null) {
-        if (atCover || atLogin || atRegister || atOnboarding || atForgot) {
+        if (atCover || atMasuk || atDaftar || atOnboarding || atLupa) {
           return null;
         }
         return '/cover';
@@ -61,23 +61,23 @@ GoRouter createRouter(SettingsRepository settings, AuthController auth) {
 
       if (!setupDone) {
         if (!onboardingDone) {
-          return atOnboarding || atSetup ? null : '/onboarding';
+          return atOnboarding || atSetup ? null : '/onboarding/1';
         }
-        return atOnboarding || atSetup ? null : '/setup';
+        return atOnboarding || atSetup ? null : '/setup/1';
       }
 
       if (!settings.notificationPermissionAsked) {
-        return atPermission ? null : '/notification-permission';
+        return atIzin ? null : '/izin';
       }
 
       if (atOnboarding ||
           atSetup ||
           atCover ||
-          atLogin ||
-          atRegister ||
-          atForgot ||
-          atPermission) {
-        return '/home';
+          atMasuk ||
+          atDaftar ||
+          atLupa ||
+          atIzin) {
+        return '/beranda';
       }
       return null;
     },
@@ -85,25 +85,29 @@ GoRouter createRouter(SettingsRepository settings, AuthController auth) {
       GoRoute(path: '/splash', builder: (context, state) => const SplashView()),
       GoRoute(path: '/cover', builder: (context, state) => const CoverView()),
       GoRoute(
-        path: '/onboarding',
-        builder: (context, state) => const OnboardingView(),
+        path: '/onboarding/:page',
+        builder: (context, state) => OnboardingView(
+          page: int.tryParse(state.pathParameters['page'] ?? '1') ?? 1,
+        ),
       ),
       GoRoute(
-        path: '/register',
+        path: '/daftar',
         builder: (context, state) => const RegisterView(),
       ),
-      GoRoute(path: '/login', builder: (context, state) => const LoginView()),
+      GoRoute(path: '/masuk', builder: (context, state) => const LoginView()),
       GoRoute(
-        path: '/forgot-password',
+        path: '/lupa',
         builder: (context, state) => const ForgotPasswordView(),
       ),
-      GoRoute(path: '/setup', builder: (context, state) => const SetupView()),
       GoRoute(
-        path: '/setup/edit',
-        builder: (context, state) => const SetupView(editMode: true),
+        path: '/setup/:step',
+        builder: (context, state) => SetupView(
+          step: int.tryParse(state.pathParameters['step'] ?? '1') ?? 1,
+          editMode: state.uri.queryParameters['ubah'] == '1',
+        ),
       ),
       GoRoute(
-        path: '/notification-permission',
+        path: '/izin',
         builder: (context, state) => const NotificationPermissionView(),
       ),
       StatefulShellRoute.indexedStack(
@@ -114,7 +118,7 @@ GoRouter createRouter(SettingsRepository settings, AuthController auth) {
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: '/home',
+                path: '/beranda',
                 builder: (context, state) => const HomeView(),
               ),
             ],
@@ -122,7 +126,7 @@ GoRouter createRouter(SettingsRepository settings, AuthController auth) {
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: '/history',
+                path: '/riwayat',
                 builder: (context, state) => const HistoryView(),
               ),
             ],
@@ -130,7 +134,7 @@ GoRouter createRouter(SettingsRepository settings, AuthController auth) {
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: '/bills',
+                path: '/tagihan',
                 builder: (context, state) => const BillsView(),
               ),
             ],
@@ -138,7 +142,7 @@ GoRouter createRouter(SettingsRepository settings, AuthController auth) {
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: '/profile',
+                path: '/akun',
                 builder: (context, state) => const ProfileView(),
               ),
             ],
@@ -146,54 +150,57 @@ GoRouter createRouter(SettingsRepository settings, AuthController auth) {
         ],
       ),
       GoRoute(
-        path: '/home/add',
+        path: '/catat',
         builder: (context, state) => const AddExpenseView(),
       ),
       GoRoute(
-        path: '/history/edit/:id',
+        path: '/riwayat/:id/ubah',
         builder: (context, state) => EditExpenseView(
           id: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
         ),
       ),
       GoRoute(
-        path: '/history/detail/:id',
+        path: '/riwayat/:id',
         builder: (context, state) => ExpenseDetailView(
           id: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
         ),
       ),
       GoRoute(
-        path: '/summary',
+        path: '/ringkasan',
         builder: (context, state) => const SummaryView(),
       ),
-      GoRoute(path: '/rights', builder: (context, state) => const RightsView()),
       GoRoute(
-        path: '/bills/edit',
+        path: '/panduan',
+        builder: (context, state) => const RightsView(),
+      ),
+      GoRoute(
+        path: '/tagihan/baru',
         builder: (context, state) => const BillEditView(),
       ),
       GoRoute(
-        path: '/bills/edit/:id',
+        path: '/tagihan/:id',
         builder: (context, state) => BillEditView(
           billId: int.tryParse(state.pathParameters['id'] ?? ''),
         ),
       ),
       GoRoute(
-        path: '/warning',
+        path: '/peringatan',
         builder: (context, state) => const WarningView(),
       ),
       GoRoute(
-        path: '/notifications',
+        path: '/notifikasi',
         builder: (context, state) => const NotificationsView(),
       ),
       GoRoute(
-        path: '/calculator',
+        path: '/kalkulator',
         builder: (context, state) => const CalculatorView(),
       ),
       GoRoute(
-        path: '/legality',
+        path: '/legalitas',
         builder: (context, state) => const LegalityView(),
       ),
       GoRoute(
-        path: '/settings',
+        path: '/pengaturan',
         builder: (context, state) => const SettingsView(),
       ),
     ],
@@ -216,7 +223,7 @@ GoRouter createRouter(SettingsRepository settings, AuthController auth) {
                     const SizedBox(height: AppSpacing.md),
                     PrimaryButton(
                       label: 'Ke Beranda',
-                      onPressed: () => context.go('/home'),
+                      onPressed: () => context.go('/beranda'),
                     ),
                   ],
                 ),

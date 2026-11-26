@@ -22,7 +22,7 @@ class AppShell extends StatelessWidget {
       bottomNavigationBar: AppBottomNav(
         currentIndex: navigationShell.currentIndex,
         onSelect: _goBranch,
-        onAdd: () => context.push('/home/add'),
+        onAdd: () => context.push('/catat'),
       ),
     );
   }

@@ -78,7 +78,7 @@ class WarningView extends ConsumerWidget {
                       child: SizedBox(
                         height: AppSizes.button,
                         child: OutlinedButton(
-                          onPressed: () => context.go('/history'),
+                          onPressed: () => context.go('/riwayat'),
                           child: const Text('Lihat riwayat'),
                         ),
                       ),
@@ -88,7 +88,7 @@ class WarningView extends ConsumerWidget {
                       child: SizedBox(
                         height: AppSizes.button,
                         child: FilledButton(
-                          onPressed: () => context.push('/legality'),
+                          onPressed: () => context.push('/legalitas'),
                           child: const Text('Cek Legalitas'),
                         ),
                       ),

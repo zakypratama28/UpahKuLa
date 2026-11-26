@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:upahku/app/theme/app_theme.dart';
 import 'package:upahku/data/providers.dart';
+import 'package:upahku/domain/models/pay_profile.dart';
 import 'package:upahku/features/setup/view/setup_view.dart';
 
 import '../../../support/fake_repositories.dart';
@@ -50,23 +51,27 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    final repository = FakeSettingsRepository();
+    final repository = FakeSettingsRepository(
+      payProfile: const PayProfile(
+        salary: 5357982,
+        payday: 25,
+        savingsPercent: 10,
+      ),
+    );
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           settingsRepositoryProvider.overrideWithValue(repository),
           nowProvider.overrideWithValue(() => DateTime(2026, 11, 25)),
         ],
-        child: MaterialApp(theme: AppTheme.light, home: const SetupView()),
+        child: MaterialApp(
+          theme: AppTheme.light,
+          home: const SetupView(step: 2, editMode: true),
+        ),
       ),
     );
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.byType(TextField).at(0), '5357982');
-    await tester.enterText(find.byType(TextField).at(1), '25');
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Lanjut'));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('Kos'));
     await tester.pumpAndSettle();
 

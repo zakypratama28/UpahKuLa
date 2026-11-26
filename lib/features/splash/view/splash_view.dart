@@ -44,14 +44,14 @@ class _SplashViewState extends ConsumerState<SplashView> {
       return;
     }
     if (!repository.onboardingDone) {
-      context.go('/onboarding');
+      context.go('/onboarding/1');
       return;
     }
     if (!repository.setupComplete) {
-      context.go('/setup');
+      context.go('/setup/1');
       return;
     }
-    context.go('/home');
+    context.go('/beranda');
   }
 
   @override

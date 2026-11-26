@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/date/calendar.dart';
 import '../../../data/providers.dart';
-import '../../../domain/models/expense.dart';
+import '../../../domain/builders/expense_builder.dart';
 
 class AddExpenseState {
   const AddExpenseState({
@@ -80,13 +80,12 @@ class AddExpenseViewModel extends Notifier<AddExpenseState> {
       await ref
           .read(expenseRepositoryProvider)
           .addExpense(
-            Expense(
-              date: state.date ?? dateOnly(now),
-              amount: state.amount,
-              category: state.category!,
-              note: cleanNote.isEmpty ? null : cleanNote,
-              createdAt: now,
-            ),
+            ExpenseBuilder(amount: state.amount)
+                .category(state.category!)
+                .note(cleanNote)
+                .date(state.date ?? dateOnly(now))
+                .createdAt(now)
+                .build(),
           );
       state = state.copyWith(isSaving: false);
       return true;

@@ -33,7 +33,7 @@ class _BillsViewState extends ConsumerState<BillsView> {
 
     return Scaffold(
       floatingActionButton: _AddBillButton(
-        onPressed: () => context.push('/bills/edit'),
+        onPressed: () => context.push('/tagihan/baru'),
       ),
       body: SafeArea(
         bottom: false,
@@ -104,9 +104,10 @@ class _BillsViewState extends ConsumerState<BillsView> {
                       today: today,
                       onPaid: () => _markPaid(ref, bill),
                       onDelete: () => _delete(ref, bill),
+                      onRepeat: () => _repeat(ref, bill),
                       onEdit: () {
                         final id = bill.id;
-                        if (id != null) context.push('/bills/edit/$id');
+                        if (id != null) context.push('/tagihan/$id');
                       },
                     ),
                     const SizedBox(height: AppSpacing.xs),
@@ -124,15 +125,17 @@ class _BillsViewState extends ConsumerState<BillsView> {
     if (id == null) return;
     final now = DateTime.now();
     await ref.read(billRepositoryProvider).markPaid(id, now);
-    await ref.read(expenseRepositoryProvider).addExpense(
-      Expense(
-        date: dateOnly(now),
-        amount: bill.amount,
-        category: ExpenseCategories.kebutuhanHarian,
-        note: bill.name,
-        createdAt: now,
-      ),
-    );
+    await ref
+        .read(expenseRepositoryProvider)
+        .addExpense(
+          Expense(
+            date: dateOnly(now),
+            amount: bill.amount,
+            category: ExpenseCategories.kebutuhanHarian,
+            note: bill.name,
+            createdAt: now,
+          ),
+        );
     ref.invalidate(billsProvider);
     ref.invalidate(allExpensesProvider);
     await ref.read(notificationSettingsProvider.notifier).syncSchedules();
@@ -166,6 +169,12 @@ class _BillsViewState extends ConsumerState<BillsView> {
     );
     if (confirmed != true) return;
     await ref.read(billRepositoryProvider).delete(id);
+    ref.invalidate(billsProvider);
+    await ref.read(notificationSettingsProvider.notifier).syncSchedules();
+  }
+
+  Future<void> _repeat(WidgetRef ref, Bill bill) async {
+    await ref.read(billRepositoryProvider).add(bill.repeatNextMonth());
     ref.invalidate(billsProvider);
     await ref.read(notificationSettingsProvider.notifier).syncSchedules();
   }
@@ -308,6 +317,7 @@ class _BillCard extends StatelessWidget {
     required this.onPaid,
     required this.onDelete,
     required this.onEdit,
+    required this.onRepeat,
   });
 
   final Bill bill;
@@ -315,6 +325,7 @@ class _BillCard extends StatelessWidget {
   final VoidCallback onPaid;
   final VoidCallback onDelete;
   final VoidCallback onEdit;
+  final VoidCallback onRepeat;
 
   @override
   Widget build(BuildContext context) {
@@ -380,10 +391,15 @@ class _BillCard extends StatelessWidget {
                 iconSize: AppSizes.iconSmall,
                 onSelected: (value) {
                   if (value == 'edit') onEdit();
+                  if (value == 'repeat') onRepeat();
                   if (value == 'delete') onDelete();
                 },
                 itemBuilder: (context) => const [
                   PopupMenuItem(value: 'edit', child: Text('Ubah tagihan')),
+                  PopupMenuItem(
+                    value: 'repeat',
+                    child: Text('Ulangi bulan depan'),
+                  ),
                   PopupMenuItem(value: 'delete', child: Text('Hapus tagihan')),
                 ],
               ),

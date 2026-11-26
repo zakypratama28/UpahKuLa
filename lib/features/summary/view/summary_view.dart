@@ -1,3 +1,4 @@
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -32,7 +33,8 @@ class _SummaryViewState extends ConsumerState<SummaryView> {
     final expenses = ref.watch(allExpensesProvider);
     final now = ref.watch(nowProvider)();
     final cycle = ref.watch(currentCycleProvider);
-    final dailyLimit = ref.watch(homeViewModelProvider).value?.plan.dailyLimit ?? 0;
+    final dailyLimit =
+        ref.watch(homeViewModelProvider).value?.plan.dailyLimit ?? 0;
 
     return Scaffold(
       body: SafeArea(
@@ -89,11 +91,7 @@ class _SummaryViewState extends ConsumerState<SummaryView> {
                         : 'Total minggu ini',
                   ),
                   const SizedBox(height: AppSpacing.md),
-                  _WeekChart(
-                    days: chart,
-                    dailyLimit: dailyLimit,
-                    today: now,
-                  ),
+                  _WeekChart(days: chart, dailyLimit: dailyLimit, today: now),
                   const SizedBox(height: AppSpacing.md),
                   const SectionLabel('Per kategori'),
                   const SizedBox(height: AppSpacing.xs),
@@ -102,7 +100,7 @@ class _SummaryViewState extends ConsumerState<SummaryView> {
                   SizedBox(
                     width: double.infinity,
                     child: OutlinedButton(
-                      onPressed: () => context.push('/warning'),
+                      onPressed: () => context.push('/peringatan'),
                       child: const Text('Lihat peringatan dini'),
                     ),
                   ),
@@ -119,7 +117,9 @@ class _SummaryViewState extends ConsumerState<SummaryView> {
     return switch (_tab) {
       0 => expensePeriodRange(ExpensePeriod.week, now),
       1 => ExpenseDateRange(
-        start: dateOnly(cycleStart ?? expensePeriodRange(ExpensePeriod.month, now).start),
+        start: dateOnly(
+          cycleStart ?? expensePeriodRange(ExpensePeriod.month, now).start,
+        ),
         endExclusive: addDays(dateOnly(now), 1),
       ),
       _ => ExpenseDateRange(
@@ -205,7 +205,7 @@ class _WeekChart extends StatelessWidget {
       dailyLimit,
       (max, day) => day.amount > max ? day.amount : max,
     );
-    final maxBar = maxValue <= 0 ? 1 : maxValue;
+    final maxBar = maxValue <= 0 ? 1.0 : maxValue.toDouble();
 
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
@@ -228,87 +228,81 @@ class _WeekChart extends StatelessWidget {
           const SizedBox(height: AppSpacing.sm),
           SizedBox(
             height: AppSizes.chart,
-            child: Stack(
-              children: [
-                if (dailyLimit > 0)
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: AppSizes.avatar + (AppSizes.chart - AppSizes.avatar) * dailyLimit / maxBar,
-                    child: CustomPaint(
-                      size: const Size(double.infinity, AppSizes.hairline),
-                      painter: _DashedLinePainter(),
+            child: BarChart(
+              BarChartData(
+                maxY: maxBar,
+                alignment: BarChartAlignment.spaceAround,
+                gridData: const FlGridData(show: false),
+                borderData: FlBorderData(show: false),
+                barTouchData: BarTouchData(enabled: false),
+                titlesData: FlTitlesData(
+                  leftTitles: const AxisTitles(
+                    sideTitles: SideTitles(showTitles: false),
+                  ),
+                  topTitles: const AxisTitles(
+                    sideTitles: SideTitles(showTitles: false),
+                  ),
+                  rightTitles: const AxisTitles(
+                    sideTitles: SideTitles(showTitles: false),
+                  ),
+                  bottomTitles: AxisTitles(
+                    sideTitles: SideTitles(
+                      showTitles: true,
+                      reservedSize: AppSpacing.md,
+                      getTitlesWidget: (value, meta) {
+                        final index = value.toInt();
+                        if (index < 0 || index >= days.length) {
+                          return const SizedBox.shrink();
+                        }
+                        final day = days[index];
+                        return Text(
+                          '${day.date.day}',
+                          style: AppTextStyles.small.copyWith(
+                            color: toDateKey(day.date) == toDateKey(today)
+                                ? AppColors.text
+                                : AppColors.textFaint,
+                          ),
+                        );
+                      },
                     ),
                   ),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    for (final day in days)
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.xxs / 2,
-                          ),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.end,
-                            children: [
-                              Container(
-                                height:
-                                    (AppSizes.chart - AppSizes.avatar) *
-                                    day.amount /
-                                    maxBar,
-                                constraints: const BoxConstraints(
-                                  minHeight: AppSpacing.xxs,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: day.amount > dailyLimit &&
-                                          dailyLimit > 0
-                                      ? AppColors.chartOver
-                                      : AppColors.primaryTile,
-                                  borderRadius: BorderRadius.circular(
-                                    AppRadii.field,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: AppSpacing.xxs),
-                              Text(
-                                '${day.date.day}',
-                                style: AppTextStyles.small.copyWith(
-                                  color: toDateKey(day.date) ==
-                                          toDateKey(today)
-                                      ? AppColors.text
-                                      : AppColors.textFaint,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                  ],
                 ),
-              ],
+                extraLinesData: dailyLimit > 0
+                    ? ExtraLinesData(
+                        horizontalLines: [
+                          HorizontalLine(
+                            y: dailyLimit.toDouble(),
+                            color: AppColors.primary,
+                            strokeWidth: AppSizes.hairline,
+                            dashArray: const [4, 4],
+                          ),
+                        ],
+                      )
+                    : null,
+                barGroups: [
+                  for (var index = 0; index < days.length; index++)
+                    BarChartGroupData(
+                      x: index,
+                      barRods: [
+                        BarChartRodData(
+                          toY: days[index].amount.toDouble(),
+                          width: AppSpacing.sm,
+                          color:
+                              days[index].amount > dailyLimit && dailyLimit > 0
+                              ? AppColors.chartOver
+                              : AppColors.primaryTile,
+                          borderRadius: BorderRadius.circular(AppRadii.field),
+                        ),
+                      ],
+                    ),
+                ],
+              ),
             ),
           ),
         ],
       ),
     );
   }
-}
-
-class _DashedLinePainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = AppColors.primary
-      ..strokeWidth = AppSizes.hairline;
-    const dash = AppSpacing.xs;
-    for (var x = 0.0; x < size.width; x += dash * 2) {
-      canvas.drawLine(Offset(x, 0), Offset(x + dash, 0), paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class _CategoryCard extends StatelessWidget {

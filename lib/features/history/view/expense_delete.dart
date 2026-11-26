@@ -30,15 +30,17 @@ Future<void> deleteExpenseWithUndo(
       action: SnackBarAction(
         label: 'Batalkan',
         onPressed: () async {
-          await ref.read(expenseRepositoryProvider).addExpense(
-            Expense(
-              date: expense.date,
-              amount: expense.amount,
-              category: expense.category,
-              note: expense.note,
-              createdAt: expense.createdAt,
-            ),
-          );
+          await ref
+              .read(expenseRepositoryProvider)
+              .addExpense(
+                Expense(
+                  date: expense.date,
+                  amount: expense.amount,
+                  category: expense.category,
+                  note: expense.note,
+                  createdAt: expense.createdAt,
+                ),
+              );
           ref.invalidate(allExpensesProvider);
           ref.invalidate(homeViewModelProvider);
         },
@@ -48,10 +50,7 @@ Future<void> deleteExpenseWithUndo(
 }
 
 /// Lembar konfirmasi hapus, dipakai Riwayat dan Detail catatan.
-Future<bool> confirmDeleteExpense(
-  BuildContext context,
-  Expense expense,
-) async {
+Future<bool> confirmDeleteExpense(BuildContext context, Expense expense) async {
   final confirmed = await showModalBottomSheet<bool>(
     context: context,
     showDragHandle: true,

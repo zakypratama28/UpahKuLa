@@ -55,7 +55,9 @@ class _HistoryViewState extends ConsumerState<HistoryView> {
                 : items
                       .where(
                         (expense) =>
-                            (expense.note ?? '').toLowerCase().contains(query) ||
+                            (expense.note ?? '').toLowerCase().contains(
+                              query,
+                            ) ||
                             expense.category.toLowerCase().contains(query),
                       )
                       .toList(growable: false);
@@ -77,7 +79,7 @@ class _HistoryViewState extends ConsumerState<HistoryView> {
                     ),
                     IconButton(
                       tooltip: 'Ringkasan pengeluaran',
-                      onPressed: () => context.push('/summary'),
+                      onPressed: () => context.push('/ringkasan'),
                       icon: const Icon(
                         Icons.insights_rounded,
                         color: AppColors.primary,
@@ -117,7 +119,6 @@ class _HistoryViewState extends ConsumerState<HistoryView> {
                     const SizedBox(height: AppSpacing.xs),
                     _DayCard(
                       group: group,
-                      onEdit: _edit,
                       onDelete: _confirmDelete,
                       onOpen: _openDetail,
                     ),
@@ -156,16 +157,10 @@ class _HistoryViewState extends ConsumerState<HistoryView> {
     return groups;
   }
 
-  void _edit(Expense expense) {
-    final id = expense.id;
-    if (id == null) return;
-    context.push('/history/edit/$id');
-  }
-
   void _openDetail(Expense expense) {
     final id = expense.id;
     if (id == null) return;
-    context.push('/history/detail/$id');
+    context.push('/riwayat/detail/$id');
   }
 
   Future<void> _confirmDelete(Expense expense) async {
@@ -281,13 +276,11 @@ class _DayHeader extends StatelessWidget {
 class _DayCard extends StatelessWidget {
   const _DayCard({
     required this.group,
-    required this.onEdit,
     required this.onDelete,
     required this.onOpen,
   });
 
   final _DateGroup group;
-  final ValueChanged<Expense> onEdit;
   final ValueChanged<Expense> onDelete;
   final ValueChanged<Expense> onOpen;
 
@@ -306,8 +299,8 @@ class _DayCard extends StatelessWidget {
           child: Column(
             children: [
               for (var index = 0; index < group.items.length; index++)
-                _SwipeActionRow(
-                  onEdit: () => onEdit(group.items[index]),
+                _SwipeDeleteRow(
+                  expense: group.items[index],
                   onDelete: () => onDelete(group.items[index]),
                   showDivider: index > 0,
                   child: _HistoryRow(
@@ -372,142 +365,57 @@ class _HistoryRow extends StatelessWidget {
   }
 }
 
-class _SwipeActionRow extends StatefulWidget {
-  const _SwipeActionRow({
+class _SwipeDeleteRow extends StatelessWidget {
+  const _SwipeDeleteRow({
+    required this.expense,
     required this.child,
-    required this.onEdit,
     required this.onDelete,
     required this.showDivider,
   });
 
+  final Expense expense;
   final Widget child;
-  final VoidCallback onEdit;
   final VoidCallback onDelete;
   final bool showDivider;
 
   @override
-  State<_SwipeActionRow> createState() => _SwipeActionRowState();
-}
-
-class _SwipeActionRowState extends State<_SwipeActionRow> {
-  static const _actionWidth = AppSizes.swipeAction;
-  double _offset = 0;
-
-  void _onDragUpdate(DragUpdateDetails details) {
-    setState(() {
-      _offset = (_offset + details.delta.dx).clamp(-_actionWidth, 0.0);
-    });
-  }
-
-  void _onDragEnd(DragEndDetails details) {
-    final opening =
-        details.primaryVelocity != null && details.primaryVelocity! < -250;
-    final closing =
-        details.primaryVelocity != null && details.primaryVelocity! > 250;
-    setState(() {
-      if (closing) {
-        _offset = 0;
-      } else if (opening || _offset.abs() > _actionWidth / 2) {
-        _offset = -_actionWidth;
-      } else {
-        _offset = 0;
-      }
-    });
-  }
-
-  void _run(VoidCallback action) {
-    setState(() => _offset = 0);
-    action();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onHorizontalDragUpdate: _onDragUpdate,
-      onHorizontalDragEnd: _onDragEnd,
-      child: Container(
-        decoration: BoxDecoration(
-          border: widget.showDivider
-              ? const Border(top: BorderSide(color: AppColors.borderSoft))
-              : null,
-        ),
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: Align(
-                alignment: Alignment.centerRight,
-                child: SizedBox(
-                  width: _actionWidth,
-                  child: Row(
-                    children: [
-                      _SwipeAction(
-                        label: 'Ubah',
-                        icon: Icons.edit_outlined,
-                        color: AppColors.info,
-                        onTap: () => _run(widget.onEdit),
-                      ),
-                      _SwipeAction(
-                        label: 'Hapus',
-                        icon: Icons.delete_outline_rounded,
-                        color: AppColors.dangerStrong,
-                        onTap: () => _run(widget.onDelete),
-                      ),
-                    ],
-                  ),
+    return Container(
+      decoration: BoxDecoration(
+        border: showDivider
+            ? const Border(top: BorderSide(color: AppColors.borderSoft))
+            : null,
+      ),
+      child: Dismissible(
+        key: ValueKey('catatan-${expense.id}'),
+        direction: DismissDirection.endToStart,
+        background: Container(
+          color: AppColors.dangerStrong,
+          alignment: Alignment.centerRight,
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.delete_outline_rounded,
+                color: AppColors.onPrimary,
+                size: AppSizes.icon,
+              ),
+              const SizedBox(width: AppSpacing.xxs),
+              Text(
+                'Hapus',
+                style: AppTextStyles.smallStrong.copyWith(
+                  color: AppColors.onPrimary,
                 ),
               ),
-            ),
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 140),
-              curve: Curves.easeOutCubic,
-              transform: Matrix4.translationValues(_offset, 0, 0),
-              child: widget.child,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _SwipeAction extends StatelessWidget {
-  const _SwipeAction({
-    required this.label,
-    required this.icon,
-    required this.color,
-    required this.onTap,
-  });
-
-  final String label;
-  final IconData icon;
-  final Color color;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: Semantics(
-        button: true,
-        label: label,
-        child: Material(
-          color: color,
-          child: InkWell(
-            onTap: onTap,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(icon, color: AppColors.onPrimary, size: AppSizes.icon),
-                const SizedBox(height: AppSpacing.xxs / 2),
-                Text(
-                  label,
-                  style: AppTextStyles.smallStrong.copyWith(
-                    color: AppColors.onPrimary,
-                  ),
-                ),
-              ],
-            ),
+            ],
           ),
         ),
+        confirmDismiss: (_) {
+          onDelete();
+          return Future<bool>.value(false);
+        },
+        child: child,
       ),
     );
   }

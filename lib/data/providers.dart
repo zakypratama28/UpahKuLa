@@ -83,7 +83,12 @@ final expenseByIdProvider = FutureProvider.family<Expense?, int>((
 final currentCycleProvider = Provider<PayCycle?>((ref) {
   final profile = ref.watch(payProfileProvider);
   if (profile == null) return null;
-  return currentPayCycle(ref.watch(nowProvider)(), profile.payday);
+  return PayCycle.forPattern(
+    pattern: profile.pattern,
+    today: ref.watch(nowProvider)(),
+    payday: profile.payday,
+    secondPayday: profile.secondPayday,
+  );
 });
 
 final fixedCostsProvider = StreamProvider<List<FixedCost>>((ref) {

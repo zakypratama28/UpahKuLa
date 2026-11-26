@@ -17,6 +17,7 @@ class LoginView extends ConsumerStatefulWidget {
 }
 
 class _LoginViewState extends ConsumerState<LoginView> {
+  final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
 
@@ -29,6 +30,7 @@ class _LoginViewState extends ConsumerState<LoginView> {
 
   Future<void> _submit() async {
     FocusScope.of(context).unfocus();
+    if (!(_formKey.currentState?.validate() ?? false)) return;
     final ok = await ref
         .read(authControllerProvider)
         .login(
@@ -36,7 +38,7 @@ class _LoginViewState extends ConsumerState<LoginView> {
           password: _passwordController.text,
         );
     if (!mounted) return;
-    if (ok) context.go('/home');
+    if (ok) context.go('/beranda');
   }
 
   @override
@@ -52,86 +54,96 @@ class _LoginViewState extends ConsumerState<LoginView> {
             AppSpacing.xl,
             AppSpacing.xxl,
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              IconButton(
-                onPressed: () => context.go('/cover'),
-                tooltip: 'Kembali',
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(
-                  minWidth: AppSizes.iconButton,
-                  minHeight: AppSizes.iconButton,
+          child: Form(
+            key: _formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                IconButton(
+                  onPressed: () => context.go('/cover'),
+                  tooltip: 'Kembali',
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(
+                    minWidth: AppSizes.iconButton,
+                    minHeight: AppSizes.iconButton,
+                  ),
+                  icon: const Icon(Icons.chevron_left_rounded),
                 ),
-                icon: const Icon(Icons.chevron_left_rounded),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              const AuthBrandMark(),
-              const SizedBox(height: AppSpacing.md),
-              const Text(
-                'Selamat datang kembali',
-                style: AppTextStyles.onboardingHeadline,
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                'Masuk untuk melihat uang aman hari ini.',
-                style: AppTextStyles.body.copyWith(color: AppColors.textBody),
-              ),
-              const SizedBox(height: AppSpacing.xxl),
-              LabeledTextField(
-                label: 'Email',
-                controller: _emailController,
-                hint: 'nama@email.com',
-                keyboardType: TextInputType.emailAddress,
-                textInputAction: TextInputAction.next,
-              ),
-              const SizedBox(height: AppSpacing.md + AppSpacing.xxs),
-              PasswordField(
-                label: 'Kata sandi',
-                controller: _passwordController,
-                textInputAction: TextInputAction.done,
-                onChanged: (_) {
-                  if (auth.error != null) auth.clearError();
-                },
-              ),
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton(
-                  onPressed: () => context.go('/forgot-password'),
-                  child: const Text('Lupa kata sandi?'),
+                const SizedBox(height: AppSpacing.sm),
+                const AuthBrandMark(),
+                const SizedBox(height: AppSpacing.md),
+                const Text(
+                  'Selamat datang kembali',
+                  style: AppTextStyles.onboardingHeadline,
                 ),
-              ),
-              if (auth.error != null) ...[
                 const SizedBox(height: AppSpacing.xs),
                 Text(
-                  auth.error!,
-                  style: AppTextStyles.small.copyWith(color: AppColors.danger),
+                  'Masuk untuk melihat uang aman hari ini.',
+                  style: AppTextStyles.body.copyWith(color: AppColors.textBody),
                 ),
-              ],
-              const SizedBox(height: AppSpacing.lg),
-              PrimaryButton(
-                label: 'Masuk',
-                isLoading: auth.loading,
-                onPressed: _submit,
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Center(
-                child: TextButton(
-                  onPressed: () => context.go('/register'),
-                  child: const Text.rich(
-                    TextSpan(
-                      text: 'Belum punya akun? ',
-                      children: [
-                        TextSpan(
-                          text: 'Daftar',
-                          style: TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                      ],
+                const SizedBox(height: AppSpacing.xxl),
+                LabeledTextField(
+                  label: 'Email',
+                  controller: _emailController,
+                  hint: 'nama@email.com',
+                  keyboardType: TextInputType.emailAddress,
+                  textInputAction: TextInputAction.next,
+                  validator: (value) => (value == null || value.trim().isEmpty)
+                      ? 'Email wajib diisi.'
+                      : null,
+                ),
+                const SizedBox(height: AppSpacing.md + AppSpacing.xxs),
+                PasswordField(
+                  label: 'Kata sandi',
+                  controller: _passwordController,
+                  textInputAction: TextInputAction.done,
+                  validator: (value) =>
+                      (value ?? '').isEmpty ? 'Kata sandi wajib diisi.' : null,
+                  onChanged: (_) {
+                    if (auth.error != null) auth.clearError();
+                  },
+                ),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: () => context.go('/lupa'),
+                    child: const Text('Lupa kata sandi?'),
+                  ),
+                ),
+                if (auth.error != null) ...[
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    auth.error!,
+                    style: AppTextStyles.small.copyWith(
+                      color: AppColors.danger,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: AppSpacing.lg),
+                PrimaryButton(
+                  label: 'Masuk',
+                  isLoading: auth.loading,
+                  onPressed: _submit,
+                ),
+                const SizedBox(height: AppSpacing.md),
+                Center(
+                  child: TextButton(
+                    onPressed: () => context.go('/daftar'),
+                    child: const Text.rich(
+                      TextSpan(
+                        text: 'Belum punya akun? ',
+                        children: [
+                          TextSpan(
+                            text: 'Daftar',
+                            style: TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

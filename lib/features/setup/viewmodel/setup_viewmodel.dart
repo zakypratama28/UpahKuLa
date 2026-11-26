@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/params/app_params.dart';
 import '../../../data/providers.dart';
+import '../../../domain/builders/user_profile_builder.dart';
 import '../../../domain/calculators/budget_plan.dart';
 import '../../../domain/calculators/safe_daily_amount.dart';
 import '../../../domain/models/fixed_cost.dart';
@@ -11,6 +12,8 @@ class SetupState {
   const SetupState({
     this.salary = 0,
     this.payday = 0,
+    this.secondPayday = 15,
+    this.pattern = PayPattern.monthly,
     this.fixedCosts = _defaultFixedCosts,
     this.savingsPercent = AppParams.defaultSavingsPercent,
     this.dailyAmount = 0,
@@ -34,6 +37,8 @@ class SetupState {
 
   final int salary;
   final int payday;
+  final int secondPayday;
+  final PayPattern pattern;
   final List<FixedCost> fixedCosts;
   final int savingsPercent;
   final int dailyAmount;
@@ -49,13 +54,20 @@ class SetupState {
     (total, cost) => total + (cost.amount > 0 ? cost.amount : 0),
   );
   bool get isSalaryValid => salary > 0;
-  bool get isPaydayValid => payday >= 1 && payday <= 31;
+  bool get isPaydayValid => switch (pattern) {
+    PayPattern.weekly => payday >= 1 && payday <= 7,
+    PayPattern.twiceMonthly =>
+      payday >= 1 && payday <= 31 && secondPayday >= 1 && secondPayday <= 31,
+    PayPattern.monthly => payday >= 1 && payday <= 31,
+  };
   bool get canSubmit => isSalaryValid && isPaydayValid && !isSaving;
   bool get isOverCommitted => isSalaryValid && remainingBudget <= 0;
 
   SetupState copyWith({
     int? salary,
     int? payday,
+    int? secondPayday,
+    PayPattern? pattern,
     List<FixedCost>? fixedCosts,
     int? savingsPercent,
     int? dailyAmount,
@@ -70,6 +82,8 @@ class SetupState {
     return SetupState(
       salary: salary ?? this.salary,
       payday: payday ?? this.payday,
+      secondPayday: secondPayday ?? this.secondPayday,
+      pattern: pattern ?? this.pattern,
       fixedCosts: fixedCosts ?? this.fixedCosts,
       savingsPercent: savingsPercent ?? this.savingsPercent,
       dailyAmount: dailyAmount ?? this.dailyAmount,
@@ -85,7 +99,6 @@ class SetupState {
 
 final setupViewModelProvider = NotifierProvider<SetupViewModel, SetupState>(
   SetupViewModel.new,
-  isAutoDispose: true,
 );
 
 class SetupViewModel extends Notifier<SetupState> {
@@ -121,6 +134,8 @@ class SetupViewModel extends Notifier<SetupState> {
       fixedCosts: next.fixedCostsTotal,
       savingsPercent: next.savingsPercent,
       payday: next.payday,
+      pattern: next.pattern,
+      secondPayday: next.secondPayday,
       today: ref.read(nowProvider)(),
     );
     return next.copyWith(
@@ -137,6 +152,22 @@ class SetupViewModel extends Notifier<SetupState> {
 
   void updatePayday(int value) {
     state = _recalculate(state.copyWith(payday: value, clearSaveError: true));
+  }
+
+  void updateSecondPayday(int value) {
+    state = _recalculate(
+      state.copyWith(secondPayday: value, clearSaveError: true),
+    );
+  }
+
+  void updatePattern(PayPattern value) {
+    final payday = switch (value) {
+      PayPattern.weekly => state.payday.clamp(1, 7),
+      _ => state.payday <= 31 ? state.payday : 30,
+    };
+    state = _recalculate(
+      state.copyWith(pattern: value, payday: payday, clearSaveError: true),
+    );
   }
 
   void upsertFixedCost({int? index, required FixedCost cost}) {
@@ -161,7 +192,10 @@ class SetupViewModel extends Notifier<SetupState> {
 
   void replaceFixedCosts(List<FixedCost> costs) {
     state = _recalculate(
-      state.copyWith(fixedCosts: List.unmodifiable(costs), clearSaveError: true),
+      state.copyWith(
+        fixedCosts: List.unmodifiable(costs),
+        clearSaveError: true,
+      ),
     );
   }
 
@@ -180,11 +214,12 @@ class SetupViewModel extends Notifier<SetupState> {
     try {
       final repository = ref.read(settingsRepositoryProvider);
       await repository.savePayProfile(
-        PayProfile(
-          salary: state.salary,
-          payday: state.payday,
-          savingsPercent: state.savingsPercent,
-        ),
+        UserProfileBuilder(salary: state.salary)
+            .payday(state.payday)
+            .pattern(state.pattern)
+            .secondPayday(state.secondPayday)
+            .savingsPercent(state.savingsPercent)
+            .build(),
       );
       await repository.saveFixedCosts(
         state.fixedCosts

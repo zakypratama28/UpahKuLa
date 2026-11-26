@@ -36,6 +36,7 @@ class LabeledTextField extends StatelessWidget {
     this.autofocus = false,
     this.inputFormatters,
     this.textAlign = TextAlign.start,
+    this.validator,
   });
 
   final String label;
@@ -51,6 +52,7 @@ class LabeledTextField extends StatelessWidget {
   final bool autofocus;
   final List<TextInputFormatter>? inputFormatters;
   final TextAlign textAlign;
+  final FormFieldValidator<String>? validator;
 
   @override
   Widget build(BuildContext context) {
@@ -58,7 +60,7 @@ class LabeledTextField extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         AppFieldLabel(label),
-        TextField(
+        TextFormField(
           controller: controller,
           keyboardType: keyboardType,
           textInputAction: textInputAction,
@@ -68,6 +70,7 @@ class LabeledTextField extends StatelessWidget {
           inputFormatters: inputFormatters,
           textAlign: textAlign,
           style: AppTextStyles.input,
+          validator: validator,
           decoration: InputDecoration(
             hintText: hint,
             helperText: helperText,
@@ -93,6 +96,7 @@ class LabeledMoneyField extends StatelessWidget {
     this.autofocus = false,
     this.textAlign = TextAlign.start,
     this.helperText,
+    this.validator,
   });
 
   final String label;
@@ -104,6 +108,7 @@ class LabeledMoneyField extends StatelessWidget {
   final bool autofocus;
   final TextAlign textAlign;
   final String? helperText;
+  final FormFieldValidator<String>? validator;
 
   @override
   Widget build(BuildContext context) {
@@ -111,7 +116,7 @@ class LabeledMoneyField extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         AppFieldLabel(label),
-        TextField(
+        TextFormField(
           controller: controller,
           keyboardType: TextInputType.number,
           textInputAction: textInputAction,
@@ -120,6 +125,7 @@ class LabeledMoneyField extends StatelessWidget {
           style: AppTextStyles.input,
           inputFormatters: const [RupiahInputFormatter()],
           onChanged: (value) => onChanged(parseRupiah(value)),
+          validator: validator,
           decoration: InputDecoration(
             hintText: hint,
             prefixText: 'Rp ',
@@ -145,6 +151,7 @@ class LabeledNumberField extends StatelessWidget {
     this.maxLength,
     this.onChanged,
     this.textInputAction = TextInputAction.next,
+    this.validator,
   });
 
   final String label;
@@ -156,6 +163,7 @@ class LabeledNumberField extends StatelessWidget {
   final int? maxLength;
   final ValueChanged<String>? onChanged;
   final TextInputAction textInputAction;
+  final FormFieldValidator<String>? validator;
 
   @override
   Widget build(BuildContext context) {
@@ -163,11 +171,12 @@ class LabeledNumberField extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         AppFieldLabel(label),
-        TextField(
+        TextFormField(
           controller: controller,
           keyboardType: TextInputType.number,
           textInputAction: textInputAction,
           onChanged: onChanged,
+          validator: validator,
           inputFormatters: [
             FilteringTextInputFormatter.digitsOnly,
             if (maxLength != null) LengthLimitingTextInputFormatter(maxLength),
@@ -196,6 +205,7 @@ class PasswordField extends StatefulWidget {
     this.errorText,
     this.textInputAction,
     this.onChanged,
+    this.validator,
   });
 
   final String label;
@@ -205,6 +215,7 @@ class PasswordField extends StatefulWidget {
   final String? errorText;
   final TextInputAction? textInputAction;
   final ValueChanged<String>? onChanged;
+  final FormFieldValidator<String>? validator;
 
   @override
   State<PasswordField> createState() => _PasswordFieldState();
@@ -224,6 +235,7 @@ class _PasswordFieldState extends State<PasswordField> {
       textInputAction: widget.textInputAction,
       obscureText: _obscure,
       onChanged: widget.onChanged,
+      validator: widget.validator,
       suffixIcon: IconButton(
         onPressed: () => setState(() => _obscure = !_obscure),
         tooltip: _obscure ? 'Tampilkan kata sandi' : 'Sembunyikan kata sandi',

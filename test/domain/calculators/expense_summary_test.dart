@@ -24,12 +24,16 @@ void main() {
   });
 
   test('tujuh hari terakhir menghitung per hari, urut terlama', () {
-    final days = dailySpending([
-      expense(DateTime(2026, 11, 24, 8), 18000),
-      expense(DateTime(2026, 11, 24, 19), 2000),
-      expense(DateTime(2026, 11, 22), 14000),
-      expense(DateTime(2026, 11, 18), 99000),
-    ], DateTime(2026, 11, 24), 7);
+    final days = dailySpending(
+      [
+        expense(DateTime(2026, 11, 24, 8), 18000),
+        expense(DateTime(2026, 11, 24, 19), 2000),
+        expense(DateTime(2026, 11, 22), 14000),
+        expense(DateTime(2026, 11, 18), 99000),
+      ],
+      DateTime(2026, 11, 24),
+      7,
+    );
 
     expect(days, hasLength(7));
     expect(days.first.date, DateTime(2026, 11, 18));

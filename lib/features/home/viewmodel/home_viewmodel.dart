@@ -48,7 +48,13 @@ class HomeViewModel extends AsyncNotifier<HomeState> {
     final allExpenses = await ref.watch(allExpensesProvider.future);
     final now = ref.watch(nowProvider)();
     final cycle =
-        ref.watch(currentCycleProvider) ?? currentPayCycle(now, profile.payday);
+        ref.watch(currentCycleProvider) ??
+        PayCycle.forPattern(
+          pattern: profile.pattern,
+          today: now,
+          payday: profile.payday,
+          secondPayday: profile.secondPayday,
+        );
     final todayKey = toDateKey(now);
     final todayExpenses = expenses
         .where((expense) => toDateKey(expense.date) == todayKey)
@@ -69,6 +75,8 @@ class HomeViewModel extends AsyncNotifier<HomeState> {
       fixedCosts: fixedTotal,
       savingsPercent: profile.savingsPercent,
       payday: profile.payday,
+      pattern: profile.pattern,
+      secondPayday: profile.secondPayday,
       today: now,
       spentBeforeToday: spentBeforeToday,
       spentToday: spentToday,

@@ -50,7 +50,7 @@ class _ForgotPasswordViewState extends ConsumerState<ForgotPasswordView> {
     await ref.read(authControllerProvider).logout();
     await ref.read(localDataRepositoryProvider).resetDevice();
     if (!mounted) return;
-    context.go('/register');
+    context.go('/daftar');
   }
 
   @override
@@ -68,7 +68,7 @@ class _ForgotPasswordViewState extends ConsumerState<ForgotPasswordView> {
           children: [
             AppPageHeader(
               title: 'Lupa kata sandi?',
-              onBack: () => context.go('/login'),
+              onBack: () => context.go('/masuk'),
             ),
             const SizedBox(height: AppSpacing.md),
             Text(
@@ -111,7 +111,7 @@ class _ForgotPasswordViewState extends ConsumerState<ForgotPasswordView> {
             const SizedBox(height: AppSpacing.xs),
             SecondaryButton(
               label: 'Coba masuk lagi',
-              onPressed: () => context.go('/login'),
+              onPressed: () => context.go('/masuk'),
             ),
           ],
         ),

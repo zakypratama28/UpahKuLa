@@ -9,36 +9,29 @@ import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/info_banner.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../data/providers.dart';
+import 'privacy_view.dart';
 
 class OnboardingView extends ConsumerStatefulWidget {
-  const OnboardingView({super.key});
+  const OnboardingView({super.key, this.page = 1});
+
+  final int page;
 
   @override
   ConsumerState<OnboardingView> createState() => _OnboardingViewState();
 }
 
 class _OnboardingViewState extends ConsumerState<OnboardingView> {
-  final PageController _pageController = PageController();
-  int _page = 0;
-
-  @override
-  void dispose() {
-    _pageController.dispose();
-    super.dispose();
-  }
+  int get _page => widget.page.clamp(1, 3);
 
   Future<void> _finish() async {
     await ref.read(settingsRepositoryProvider).setOnboardingDone(true);
     if (!mounted) return;
-    context.go('/register');
+    context.go('/daftar');
   }
 
-  void _next() {
-    _pageController.nextPage(
-      duration: const Duration(milliseconds: 260),
-      curve: Curves.easeOutCubic,
-    );
-  }
+  void _next() => context.go('/onboarding/${_page + 1}');
+
+  void _back() => context.go('/onboarding/${_page - 1}');
 
   @override
   Widget build(BuildContext context) {
@@ -58,7 +51,7 @@ class _OnboardingViewState extends ConsumerState<OnboardingView> {
                 children: [
                   Expanded(
                     child: Text(
-                      '${_page + 1} dari 3',
+                      '$_page dari 3',
                       style: AppTextStyles.smallStrong,
                     ),
                   ),
@@ -66,44 +59,59 @@ class _OnboardingViewState extends ConsumerState<OnboardingView> {
                 ],
               ),
               Expanded(
-                child: PageView(
-                  controller: _pageController,
-                  onPageChanged: (index) => setState(() => _page = index),
-                  children: const [
-                    _OnboardingPageOne(),
-                    _OnboardingPageTwo(),
-                    _OnboardingPageThree(),
-                  ],
-                ),
+                child: switch (_page) {
+                  1 => const _OnboardingPageOne(),
+                  2 => const _OnboardingPageTwo(),
+                  _ => const _OnboardingPageThree(),
+                },
               ),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: List.generate(3, (index) {
-                  final selected = index == _page;
+                  final selected = index + 1 == _page;
                   return Semantics(
                     label: 'Layar ${index + 1} dari 3',
                     selected: selected,
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 180),
-                      margin: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.xxs,
-                      ),
-                      width: selected ? AppSizes.dotActive : AppSizes.dot,
-                      height: AppSizes.dot,
-                      decoration: BoxDecoration(
-                        color: selected
-                            ? AppColors.primary
-                            : AppColors.borderStrong,
-                        borderRadius: BorderRadius.circular(AppRadii.pill),
+                    child: InkWell(
+                      onTap: () => context.go('/onboarding/${index + 1}'),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 180),
+                        margin: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.xxs,
+                        ),
+                        width: selected ? AppSizes.dotActive : AppSizes.dot,
+                        height: AppSizes.dot,
+                        decoration: BoxDecoration(
+                          color: selected
+                              ? AppColors.primary
+                              : AppColors.borderStrong,
+                          borderRadius: BorderRadius.circular(AppRadii.pill),
+                        ),
                       ),
                     ),
                   );
                 }),
               ),
               const SizedBox(height: AppSpacing.xl),
-              PrimaryButton(
-                label: _page == 2 ? 'Buat akun' : 'Lanjut',
-                onPressed: _page == 2 ? _finish : _next,
+              Row(
+                children: [
+                  if (_page > 1) ...[
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: _back,
+                        child: const Text('Kembali'),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                  ],
+                  Expanded(
+                    flex: 2,
+                    child: PrimaryButton(
+                      label: _page == 3 ? 'Buat akun' : 'Lanjut',
+                      onPressed: _page == 3 ? _finish : _next,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -202,9 +210,19 @@ class _OnboardingPageThree extends StatelessWidget {
       body:
           'Hitung biaya pinjaman sebenarnya dan buka kanal resmi OJK dalam '
           'satu menit. Status legal ditentukan OJK, bukan aplikasi.',
-      footer: const InfoBanner(
-        message: 'Keputusan legal atau ilegal tetap ada pada OJK.',
-        icon: Icons.gavel_rounded,
+      footer: Column(
+        children: [
+          const InfoBanner(
+            message: 'Keputusan legal atau ilegal tetap ada pada OJK.',
+            icon: Icons.gavel_rounded,
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const PrivacyView()),
+            ),
+            child: const Text('Baca kebijakan data'),
+          ),
+        ],
       ),
     );
   }

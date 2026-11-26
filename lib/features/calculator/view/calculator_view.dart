@@ -122,7 +122,7 @@ class _CalculatorViewState extends ConsumerState<CalculatorView> {
             const SizedBox(height: AppSpacing.lg),
             PrimaryButton(
               label: 'Cek Legalitas',
-              onPressed: () => context.push('/legality'),
+              onPressed: () => context.push('/legalitas'),
             ),
             const SizedBox(height: AppSpacing.sm),
             Text(

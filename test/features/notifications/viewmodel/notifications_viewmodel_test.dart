@@ -27,7 +27,9 @@ void main() {
       overrides: [
         settingsRepositoryProvider.overrideWithValue(repository),
         billRepositoryProvider.overrideWithValue(FakeBillRepository()),
-        notificationServiceProvider.overrideWithValue(_FakeNotificationService()),
+        notificationServiceProvider.overrideWithValue(
+          _FakeNotificationService(),
+        ),
       ],
     );
     addTearDown(container.dispose);

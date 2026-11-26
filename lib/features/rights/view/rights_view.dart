@@ -121,7 +121,11 @@ class _RightCard extends StatelessWidget {
               color: AppColors.primarySoft,
               shape: BoxShape.circle,
             ),
-            child: Icon(icon, color: AppColors.primaryDark, size: AppSizes.icon),
+            child: Icon(
+              icon,
+              color: AppColors.primaryDark,
+              size: AppSizes.icon,
+            ),
           ),
           const SizedBox(width: AppSpacing.sm),
           Expanded(

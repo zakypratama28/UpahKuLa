@@ -95,13 +95,13 @@ class LegalityView extends StatelessWidget {
                   ),
                 ),
                 TextButton(
-                  onPressed: () => context.push('/rights'),
+                  onPressed: () => context.push('/panduan'),
                   child: const Text('Hak saat ditagih'),
                 ),
               ],
             ),
             TextButton(
-              onPressed: () => context.push('/calculator'),
+              onPressed: () => context.push('/kalkulator'),
               child: const Text('Hitung biaya pinjaman'),
             ),
           ],

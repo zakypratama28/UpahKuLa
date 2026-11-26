@@ -30,7 +30,7 @@ class NotificationsView extends ConsumerWidget {
               title: 'Notifikasi',
               onBack: () => context.pop(),
               action: TextButton(
-                onPressed: () => context.push('/settings'),
+                onPressed: () => context.push('/pengaturan'),
                 child: const Text('Atur'),
               ),
             ),
@@ -57,7 +57,7 @@ class NotificationsView extends ConsumerWidget {
                       'Uangmu diperkirakan habis sebelum gajian. Lihat tiga '
                       'langkah yang bisa dicoba.',
                   time: 'Hari ini · 07.00',
-                  route: '/warning',
+                  route: '/peringatan',
                 ),
                 if (settings.notificationsEnabled &&
                     settings.billRemindersEnabled)
@@ -68,7 +68,7 @@ class NotificationsView extends ConsumerWidget {
                     title: 'Tagihan H-3',
                     body: 'Listrik token Rp185.000 jatuh tempo dalam 3 hari.',
                     time: 'Hari ini · 07.00',
-                    route: '/bills',
+                    route: '/tagihan',
                   ),
               ],
             ),
@@ -85,7 +85,7 @@ class NotificationsView extends ConsumerWidget {
                   title: 'Kontak OJK diperbarui',
                   body: 'Nomor WhatsApp dan alamat ojk.go.id sudah diperbarui.',
                   time: '20 Nov · 09.15',
-                  route: '/legality',
+                  route: '/legalitas',
                 ),
                 _NotificationData(
                   icon: Icons.check_circle_outline_rounded,
@@ -94,7 +94,7 @@ class NotificationsView extends ConsumerWidget {
                   title: 'Kos bulanan lunas',
                   body: 'Pengeluaran Rp1.800.000 dicatat otomatis.',
                   time: '19 Nov · 08.30',
-                  route: '/bills',
+                  route: '/tagihan',
                 ),
               ],
             ),
@@ -154,7 +154,7 @@ class _NotificationRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: () {
-        if (data.route == '/bills') {
+        if (data.route == '/tagihan') {
           context.go(data.route);
         } else {
           context.push(data.route);

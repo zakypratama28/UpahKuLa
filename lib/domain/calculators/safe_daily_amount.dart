@@ -1,4 +1,5 @@
 import 'budget_plan.dart';
+import '../models/pay_profile.dart';
 import 'pay_cycle.dart';
 
 class SafeDailyAmount {
@@ -35,13 +36,20 @@ SafeDailyAmount calculateSafeDailyAmount({
   required DateTime today,
   int spentBeforeToday = 0,
   int spentToday = 0,
+  PayPattern pattern = PayPattern.monthly,
+  int secondPayday = 15,
 }) {
   final budget = calculateBudgetPlan(
     salary: salary,
     fixedCosts: fixedCosts,
     savingsPercent: savingsPercent,
   );
-  final cycle = currentPayCycle(today, payday);
+  final cycle = PayCycle.forPattern(
+    pattern: pattern,
+    today: today,
+    payday: payday,
+    secondPayday: secondPayday,
+  );
   final safeSpentBefore = spentBeforeToday < 0 ? 0 : spentBeforeToday;
   final safeSpentToday = spentToday < 0 ? 0 : spentToday;
   final rawRemaining = budget.remaining - safeSpentBefore;

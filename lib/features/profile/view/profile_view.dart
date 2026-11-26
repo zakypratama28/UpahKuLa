@@ -7,6 +7,7 @@ import '../../../app/theme/app_sizes.dart';
 import '../../../app/theme/app_text.dart';
 import '../../../core/format/rupiah.dart';
 import '../../../core/format/tanggal.dart';
+import '../../../core/widgets/adaptive_button.dart';
 import '../../../data/providers.dart';
 import '../../auth/viewmodel/auth_viewmodel.dart';
 import '../viewmodel/profile_viewmodel.dart';
@@ -75,22 +76,22 @@ class ProfileView extends ConsumerWidget {
                 _MenuRow(
                   icon: Icons.payments_outlined,
                   title: 'Ubah data gaji',
-                  onTap: () => context.push('/setup/edit'),
+                  onTap: () => context.push('/setup/1?ubah=1'),
                 ),
                 _MenuRow(
                   icon: Icons.calendar_month_outlined,
                   title: 'Kelola tagihan',
-                  onTap: () => context.go('/bills'),
+                  onTap: () => context.go('/tagihan'),
                 ),
                 _MenuRow(
                   icon: Icons.settings_outlined,
                   title: 'Pengaturan',
-                  onTap: () => context.push('/settings'),
+                  onTap: () => context.push('/pengaturan'),
                 ),
                 _MenuRow(
                   icon: Icons.gavel_outlined,
                   title: 'Hak saat ditagih',
-                  onTap: () => context.push('/rights'),
+                  onTap: () => context.push('/panduan'),
                 ),
                 _MenuRow(
                   icon: Icons.logout_rounded,
@@ -139,12 +140,10 @@ class ProfileView extends ConsumerWidget {
                 ),
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(
-                  child: FilledButton(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.dangerStrong,
-                    ),
+                  child: AdaptiveButton(
+                    label: 'Ya, keluar',
+                    destructive: true,
                     onPressed: () => Navigator.of(context).pop(true),
-                    child: const Text('Ya, keluar'),
                   ),
                 ),
               ],
@@ -156,7 +155,7 @@ class ProfileView extends ConsumerWidget {
     if (confirmed != true) return;
     await ref.read(profileViewModelProvider.notifier).logout();
     if (!context.mounted) return;
-    context.go('/login');
+    context.go('/masuk');
   }
 }
 
