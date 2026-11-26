@@ -267,7 +267,7 @@ Redirect: belum masuk → `/masuk`. Sudah masuk tapi belum setup → `/setup/1`.
    - konfirmasi harus sama.
 4. **Masuk**: email dan kata sandi, galat "Email atau kata sandi salah" dengan sisa percobaan (maks 3). Tombol sidik jari cukup tampilan dulu.
 5. **Lupa kata sandi**: karena akun lokal, tawarkan atur ulang akun (hapus data lokal) lalu ke Daftar. Dialog konfirmasi wajib.
-6. **Setup 1 dan 2** memakai `UserProfileBuilder` (Builder): gaji, pola gajian (bulanan/mingguan/dua mingguan), tanggal gajian, biaya tetap (tambah/hapus baris), tabungan 0/5/10/20%. Kartu rumus menampilkan Uang Aman Harian secara langsung saat input berubah.
+6. **Setup 1 dan 2** memakai `UserProfileBuilder` (Builder): gaji, pola gajian (bulanan/mingguan/dua mingguan), tanggal gajian, biaya tetap (tambah/hapus baris), tabungan 0-100% (slider kelipatan 5). Kartu rumus menampilkan Uang Aman Harian secara langsung saat input berubah.
 7. **Akun** dan **Keluar** (bottom sheet konfirmasi, lalu ke `/masuk`).
 8. Aktifkan aturan redirect router.
 

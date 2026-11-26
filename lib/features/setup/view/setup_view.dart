@@ -323,6 +323,7 @@ class _SetupViewState extends ConsumerState<SetupView> {
                         const AppFieldLabel('Tabungan dari gaji'),
                         _SavingsSelector(
                           value: state.savingsPercent,
+                          savingsAmount: state.savingsAmount,
                           onChanged: (value) => ref
                               .read(setupViewModelProvider.notifier)
                               .updateSavingsPercent(value),
@@ -571,61 +572,65 @@ class _FixedCostRow extends StatelessWidget {
 }
 
 class _SavingsSelector extends StatelessWidget {
-  const _SavingsSelector({required this.value, required this.onChanged});
+  const _SavingsSelector({
+    required this.value,
+    required this.savingsAmount,
+    required this.onChanged,
+  });
 
   final int value;
+  final int savingsAmount;
   final ValueChanged<int> onChanged;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: AppParams.savingsOptions
-          .map((percent) {
-            final selected = percent == value;
-            return Expanded(
-              child: Padding(
-                padding: EdgeInsets.only(
-                  right: percent == AppParams.savingsOptions.last
-                      ? 0
-                      : AppSpacing.xs,
-                ),
-                child: InkWell(
-                  onTap: () => onChanged(percent),
-                  borderRadius: BorderRadius.circular(AppRadii.field),
-                  child: Container(
-                    height: AppSizes.tapTarget,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: selected
-                          ? AppColors.primarySoft
-                          : AppColors.surface,
-                      borderRadius: BorderRadius.circular(AppRadii.field),
-                      border: Border.all(
-                        color: selected
-                            ? AppColors.primary
-                            : AppColors.borderStrong,
-                        width: selected
-                            ? AppSizes.focusBorder
-                            : AppSizes.hairline,
-                      ),
-                    ),
-                    child: Text(
-                      '$percent%',
-                      style: AppTextStyles.chip.copyWith(
-                        color: selected
-                            ? AppColors.primaryDark
-                            : AppColors.textBody,
-                        fontWeight: selected
-                            ? FontWeight.w600
-                            : FontWeight.w500,
-                      ),
-                    ),
+    return Container(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        AppSpacing.sm,
+        AppSpacing.md,
+        AppSpacing.xs,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadii.card),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '$value%',
+                  style: AppTextStyles.previewAmount.copyWith(
+                    color: AppColors.primaryDark,
                   ),
                 ),
               ),
-            );
-          })
-          .toList(growable: false),
+              Text(
+                formatRupiah(savingsAmount),
+                style: AppTextStyles.amount.copyWith(
+                  color: AppColors.textMuted,
+                ),
+              ),
+            ],
+          ),
+          Slider(
+            value: value.toDouble(),
+            min: 0,
+            max: 100,
+            divisions: 20,
+            label: '$value%',
+            onChanged: (next) => onChanged(next.round()),
+          ),
+          Text(
+            'Bagian gaji yang disisihkan dulu, tidak ikut dibagi per hari.',
+            style: AppTextStyles.small,
+          ),
+        ],
+      ),
     );
   }
 }

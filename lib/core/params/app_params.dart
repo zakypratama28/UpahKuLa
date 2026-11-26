@@ -20,5 +20,4 @@ abstract final class AppParams {
   static const billReminderHour = 7;
 
   static const defaultSavingsPercent = 10;
-  static const savingsOptions = <int>[0, 5, 10, 20];
 }

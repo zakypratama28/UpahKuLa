@@ -134,4 +134,26 @@ void main() {
     expect(state.isOverCommitted, isFalse);
     expect(state.canSubmit, isFalse);
   });
+
+  test('tabungan 100 persen membuat Uang Aman Harian nol', () {
+    final repository = FakeSettingsRepository();
+    final container = ProviderContainer(
+      overrides: [
+        settingsRepositoryProvider.overrideWithValue(repository),
+        nowProvider.overrideWithValue(() => DateTime(2026, 11, 25)),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    final notifier = container.read(setupViewModelProvider.notifier);
+    notifier.updateSalary(5357982);
+    notifier.updatePayday(25);
+    notifier.updateSavingsPercent(100);
+
+    final state = container.read(setupViewModelProvider);
+    expect(state.savingsAmount, 5357982);
+    expect(state.remainingBudget, 0);
+    expect(state.dailyAmount, 0);
+    expect(state.isOverCommitted, isTrue);
+  });
 }
