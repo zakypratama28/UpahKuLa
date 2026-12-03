@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
@@ -15,14 +14,14 @@ import '../../../domain/calculators/loan_cost.dart';
 import '../../home/viewmodel/home_viewmodel.dart';
 import '../viewmodel/loan_form_viewmodel.dart';
 
-class CalculatorView extends ConsumerStatefulWidget {
+class CalculatorView extends StatefulWidget {
   const CalculatorView({super.key});
 
   @override
-  ConsumerState<CalculatorView> createState() => _CalculatorViewState();
+  State<CalculatorView> createState() => _CalculatorViewState();
 }
 
-class _CalculatorViewState extends ConsumerState<CalculatorView> {
+class _CalculatorViewState extends State<CalculatorView> {
   final _principalController = TextEditingController();
   final _totalController = TextEditingController();
   final _tenorController = TextEditingController();
@@ -30,7 +29,7 @@ class _CalculatorViewState extends ConsumerState<CalculatorView> {
   @override
   void initState() {
     super.initState();
-    final form = ref.read(loanFormProvider);
+    final form = context.read<LoanCalcViewModel>().state;
     if (form.principal > 0) {
       _principalController.text = formatRupiahInput(form.principal);
     }
@@ -52,85 +51,89 @@ class _CalculatorViewState extends ConsumerState<CalculatorView> {
 
   @override
   Widget build(BuildContext context) {
-    final form = ref.watch(loanFormProvider);
-    final controller = ref.read(loanFormProvider.notifier);
-    final safeDaily =
-        context.watch<HomeViewModel>().state?.plan.dailyLimit ?? 0;
-    final result = form.result(safeDaily);
-    final error = _validationMessage(form, result);
+    return Consumer2<LoanCalcViewModel, HomeViewModel>(
+      builder: (context, controller, home, _) {
+        final form = controller.state;
+        final safeDaily = home.state?.plan.dailyLimit ?? 0;
+        final result = form.result(safeDaily);
+        final error = _validationMessage(form, result);
 
-    return Scaffold(
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            AppSpacing.sm,
-            AppSpacing.lg,
-            AppSpacing.xxl,
-          ),
-          children: [
-            AppPageHeader(
-              title: 'Kalkulator Biaya Pinjaman',
-              onBack: () => context.pop(),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            LabeledMoneyField(
-              label: 'Jumlah pinjaman',
-              controller: _principalController,
-              onChanged: controller.updatePrincipal,
-            ),
-            const SizedBox(height: AppSpacing.md),
-            LabeledMoneyField(
-              label: 'Total yang harus dikembalikan',
-              controller: _totalController,
-              onChanged: controller.updateTotalRepayment,
-            ),
-            const SizedBox(height: AppSpacing.md),
-            LabeledNumberField(
-              label: 'Tenor',
-              controller: _tenorController,
-              suffixText: 'hari',
-              maxLength: 4,
-              onChanged: (value) =>
-                  controller.updateTenor(int.tryParse(value) ?? 0),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            _ResultCard(form: form, result: result),
-            if (error != null) ...[
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                error,
-                style: AppTextStyles.small.copyWith(color: AppColors.danger),
+        return Scaffold(
+          body: SafeArea(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.sm,
+                AppSpacing.lg,
+                AppSpacing.xxl,
               ),
-            ],
-            const SizedBox(height: AppSpacing.sm),
-            Container(
-              padding: const EdgeInsets.all(AppSpacing.sm + AppSpacing.xxs),
-              decoration: BoxDecoration(
-                color: AppColors.primarySoft,
-                borderRadius: BorderRadius.circular(AppRadii.card),
-              ),
-              child: Text(
-                'Sebelum lanjut, cek dulu apakah penyedianya terdaftar di OJK.',
-                style: AppTextStyles.smallStrong.copyWith(
-                  color: AppColors.primaryDark,
+              children: [
+                AppPageHeader(
+                  title: 'Kalkulator Biaya Pinjaman',
+                  onBack: () => context.pop(),
                 ),
-              ),
+                const SizedBox(height: AppSpacing.sm),
+                LabeledMoneyField(
+                  label: 'Jumlah pinjaman',
+                  controller: _principalController,
+                  onChanged: controller.updatePrincipal,
+                ),
+                const SizedBox(height: AppSpacing.md),
+                LabeledMoneyField(
+                  label: 'Total yang harus dikembalikan',
+                  controller: _totalController,
+                  onChanged: controller.updateTotalRepayment,
+                ),
+                const SizedBox(height: AppSpacing.md),
+                LabeledNumberField(
+                  label: 'Tenor',
+                  controller: _tenorController,
+                  suffixText: 'hari',
+                  maxLength: 4,
+                  onChanged: (value) =>
+                      controller.updateTenor(int.tryParse(value) ?? 0),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                _ResultCard(form: form, result: result),
+                if (error != null) ...[
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    error,
+                    style: AppTextStyles.small.copyWith(
+                      color: AppColors.danger,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: AppSpacing.sm),
+                Container(
+                  padding: const EdgeInsets.all(AppSpacing.sm + AppSpacing.xxs),
+                  decoration: BoxDecoration(
+                    color: AppColors.primarySoft,
+                    borderRadius: BorderRadius.circular(AppRadii.card),
+                  ),
+                  child: Text(
+                    'Sebelum lanjut, cek dulu apakah penyedianya terdaftar di OJK.',
+                    style: AppTextStyles.smallStrong.copyWith(
+                      color: AppColors.primaryDark,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                PrimaryButton(
+                  label: 'Cek Legalitas',
+                  onPressed: () => context.push('/legalitas'),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  'Hitungan ini ilustrasi, bukan angka resmi penyedia pinjaman.',
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.small,
+                ),
+              ],
             ),
-            const SizedBox(height: AppSpacing.lg),
-            PrimaryButton(
-              label: 'Cek Legalitas',
-              onPressed: () => context.push('/legalitas'),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              'Hitungan ini ilustrasi, bukan angka resmi penyedia pinjaman.',
-              textAlign: TextAlign.center,
-              style: AppTextStyles.small,
-            ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 

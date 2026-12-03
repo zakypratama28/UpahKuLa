@@ -1,34 +1,34 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_sizes.dart';
 import '../../../app/theme/app_text.dart';
 import '../../../core/widgets/primary_button.dart';
-import '../viewmodel/notifications_viewmodel.dart';
+import '../../settings/viewmodel/settings_viewmodel.dart';
 
-class NotificationPermissionView extends ConsumerStatefulWidget {
+class NotificationPermissionView extends StatefulWidget {
   const NotificationPermissionView({super.key});
 
   @override
-  ConsumerState<NotificationPermissionView> createState() =>
+  State<NotificationPermissionView> createState() =>
       _NotificationPermissionViewState();
 }
 
 class _NotificationPermissionViewState
-    extends ConsumerState<NotificationPermissionView> {
+    extends State<NotificationPermissionView> {
   bool _asking = false;
 
   Future<void> _allow() async {
     setState(() => _asking = true);
-    await ref.read(notificationSettingsProvider.notifier).requestPermission();
+    await context.read<SettingsViewModel>().requestPermission();
     if (!mounted) return;
     context.go('/beranda');
   }
 
   Future<void> _skip() async {
-    await ref.read(notificationSettingsProvider.notifier).skipPermission();
+    await context.read<SettingsViewModel>().skipPermission();
     if (!mounted) return;
     context.go('/beranda');
   }

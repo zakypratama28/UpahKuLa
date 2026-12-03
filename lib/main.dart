@@ -15,6 +15,8 @@ import 'data/repositories/bill_repository.dart';
 import 'data/repositories/expense_repository.dart';
 import 'data/repositories/local_auth_repository.dart';
 import 'data/repositories/local_data_repository.dart';
+import 'data/repositories/notification_repository.dart';
+import 'data/repositories/parameter_repository.dart';
 import 'data/repositories/settings_repository.dart';
 import 'features/auth/viewmodel/auth_viewmodel.dart';
 import 'features/profile/viewmodel/profile_viewmodel.dart';
@@ -36,6 +38,8 @@ Future<void> main() async {
     settings: settings,
   );
   final notifications = NotificationService();
+  final notificationRepository = InMemoryNotificationRepository(now: now());
+  final parameterRepository = InMemoryParameterRepository();
 
   final auth = AuthViewModel(authRepository);
   await auth.loadCurrentUser();
@@ -80,6 +84,8 @@ Future<void> main() async {
         billRepository: billRepository,
         localData: localData,
         notifications: notifications,
+        notificationRepository: notificationRepository,
+        parameterRepository: parameterRepository,
         now: now,
         auth: auth,
         profile: profile,

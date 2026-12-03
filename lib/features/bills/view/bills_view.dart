@@ -1,69 +1,67 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_sizes.dart';
 import '../../../app/theme/app_text.dart';
-import '../../../core/date/calendar.dart';
 import '../../../core/format/rupiah.dart';
 import '../../../core/format/tanggal.dart';
-import '../../../core/params/expense_categories.dart';
 import '../../../core/widgets/app_layout.dart';
-import '../../../data/providers.dart';
 import '../../../domain/models/bill.dart';
-import '../../../domain/models/expense.dart';
-import '../../notifications/viewmodel/notifications_viewmodel.dart';
+import '../viewmodel/bill_viewmodel.dart';
 
-class BillsView extends ConsumerStatefulWidget {
+class BillsView extends StatefulWidget {
   const BillsView({super.key});
 
   @override
-  ConsumerState<BillsView> createState() => _BillsViewState();
+  State<BillsView> createState() => _BillsViewState();
 }
 
-class _BillsViewState extends ConsumerState<BillsView> {
+class _BillsViewState extends State<BillsView> {
   bool _showPaid = false;
 
   @override
   Widget build(BuildContext context) {
-    final bills = ref.watch(billsProvider);
-    final now = ref.watch(nowProvider)();
-    final today = dateOnly(now);
-
-    return Scaffold(
-      floatingActionButton: _AddBillButton(
-        onPressed: () => context.push('/tagihan/baru'),
-      ),
-      body: SafeArea(
-        bottom: false,
-        child: bills.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (error, stackTrace) =>
-              const Center(child: Text('Tagihan belum bisa dimuat.')),
-          data: (items) {
-            final monthBills = items
-                .where(
-                  (bill) =>
-                      bill.dueDate.year == today.year &&
-                      bill.dueDate.month == today.month,
-                )
-                .toList(growable: false);
-            final unpaid =
-                monthBills.where((bill) => !bill.paid).toList(growable: false)
-                  ..sort((a, b) => a.dueDate.compareTo(b.dueDate));
-            final paid =
-                monthBills.where((bill) => bill.paid).toList(growable: false)
-                  ..sort((a, b) => b.dueDate.compareTo(a.dueDate));
-            final lateCount = unpaid
-                .where((bill) => bill.dueDate.isBefore(today))
-                .length;
-            final visible = _showPaid ? paid : unpaid;
-            final total = visible.fold<int>(
-              0,
-              (sum, bill) => sum + bill.amount,
-            );
-            return ListView(
+    return Consumer<BillViewModel>(
+      builder: (context, viewModel, _) {
+        if (viewModel.isLoading) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+        if (viewModel.error != null) {
+          return const Scaffold(
+            body: Center(child: Text('Tagihan belum bisa dimuat.')),
+          );
+        }
+        final items = viewModel.bills;
+        final today = viewModel.today;
+        final monthBills = items
+            .where(
+              (bill) =>
+                  bill.dueDate.year == today.year &&
+                  bill.dueDate.month == today.month,
+            )
+            .toList(growable: false);
+        final unpaid =
+            monthBills.where((bill) => !bill.paid).toList(growable: false)
+              ..sort((a, b) => a.dueDate.compareTo(b.dueDate));
+        final paid =
+            monthBills.where((bill) => bill.paid).toList(growable: false)
+              ..sort((a, b) => b.dueDate.compareTo(a.dueDate));
+        final lateCount = unpaid
+            .where((bill) => bill.dueDate.isBefore(today))
+            .length;
+        final visible = _showPaid ? paid : unpaid;
+        final total = visible.fold<int>(0, (sum, bill) => sum + bill.amount);
+        return Scaffold(
+          floatingActionButton: _AddBillButton(
+            onPressed: () => context.push('/tagihan/baru'),
+          ),
+          body: SafeArea(
+            bottom: false,
+            child: ListView(
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.lg,
                 AppSpacing.lg,
@@ -102,9 +100,9 @@ class _BillsViewState extends ConsumerState<BillsView> {
                     _BillCard(
                       bill: bill,
                       today: today,
-                      onPaid: () => _markPaid(ref, bill),
-                      onDelete: () => _delete(ref, bill),
-                      onRepeat: () => _repeat(ref, bill),
+                      onPaid: () => viewModel.markPaid(bill),
+                      onDelete: () => _delete(viewModel, bill),
+                      onRepeat: () => viewModel.repeatNextMonth(bill),
                       onEdit: () {
                         final id = bill.id;
                         if (id != null) context.push('/tagihan/$id');
@@ -113,38 +111,14 @@ class _BillsViewState extends ConsumerState<BillsView> {
                     const SizedBox(height: AppSpacing.xs),
                   ],
               ],
-            );
-          },
-        ),
-      ),
+            ),
+          ),
+        );
+      },
     );
   }
 
-  Future<void> _markPaid(WidgetRef ref, Bill bill) async {
-    final id = bill.id;
-    if (id == null) return;
-    final now = DateTime.now();
-    await ref.read(billRepositoryProvider).markPaid(id, now);
-    await ref
-        .read(expenseRepositoryProvider)
-        .addExpense(
-          Expense(
-            date: dateOnly(now),
-            amount: bill.amount,
-            category: ExpenseCategories.kebutuhanHarian,
-            note: bill.name,
-            createdAt: now,
-          ),
-        );
-    ref.invalidate(billsProvider);
-    ref.invalidate(allExpensesProvider);
-    await ref.read(notificationSettingsProvider.notifier).syncSchedules();
-  }
-
-  Future<void> _delete(WidgetRef ref, Bill bill) async {
-    final id = bill.id;
-    if (id == null) return;
-    final context = this.context;
+  Future<void> _delete(BillViewModel viewModel, Bill bill) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -168,15 +142,7 @@ class _BillsViewState extends ConsumerState<BillsView> {
       ),
     );
     if (confirmed != true) return;
-    await ref.read(billRepositoryProvider).delete(id);
-    ref.invalidate(billsProvider);
-    await ref.read(notificationSettingsProvider.notifier).syncSchedules();
-  }
-
-  Future<void> _repeat(WidgetRef ref, Bill bill) async {
-    await ref.read(billRepositoryProvider).add(bill.repeatNextMonth());
-    ref.invalidate(billsProvider);
-    await ref.read(notificationSettingsProvider.notifier).syncSchedules();
+    await viewModel.delete(bill);
   }
 }
 

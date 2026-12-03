@@ -1,121 +1,89 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_sizes.dart';
 import '../../../app/theme/app_text.dart';
+import '../../../core/format/tanggal.dart';
 import '../../../core/widgets/app_layout.dart';
-import '../viewmodel/notifications_viewmodel.dart';
+import '../../../domain/models/app_notification.dart';
+import '../viewmodel/notification_viewmodel.dart';
 
-class NotificationsView extends ConsumerWidget {
+class NotificationsView extends StatelessWidget {
   const NotificationsView({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final settings = ref.watch(notificationSettingsProvider);
-    final controller = ref.read(notificationSettingsProvider.notifier);
-
-    return Scaffold(
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            AppSpacing.sm,
-            AppSpacing.lg,
-            AppSpacing.xxl,
-          ),
-          children: [
-            AppPageHeader(
-              title: 'Notifikasi',
-              onBack: () => context.pop(),
-              action: TextButton(
-                onPressed: () => context.push('/pengaturan'),
-                child: const Text('Atur'),
+  Widget build(BuildContext context) {
+    return Consumer<NotificationViewModel>(
+      builder: (context, viewModel, _) {
+        if (viewModel.isLoading) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+        if (viewModel.error != null) {
+          return const Scaffold(
+            body: Center(child: Text('Notifikasi belum bisa dimuat.')),
+          );
+        }
+        return Scaffold(
+          body: SafeArea(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.sm,
+                AppSpacing.lg,
+                AppSpacing.xxl,
               ),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            if (!settings.read)
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton(
-                  onPressed: controller.markAllRead,
-                  child: const Text('Tandai semua dibaca'),
-                ),
-              ),
-            const SectionLabel('Hari ini'),
-            const SizedBox(height: AppSpacing.xs),
-            _NotificationList(
-              read: settings.read,
-              items: [
-                const _NotificationData(
-                  icon: Icons.warning_amber_rounded,
-                  background: AppColors.warningSoft,
-                  foreground: AppColors.warningText,
-                  title: 'Peringatan dini',
-                  body:
-                      'Uangmu diperkirakan habis sebelum gajian. Lihat tiga '
-                      'langkah yang bisa dicoba.',
-                  time: 'Hari ini · 07.00',
-                  route: '/peringatan',
-                ),
-                if (settings.notificationsEnabled &&
-                    settings.billRemindersEnabled)
-                  const _NotificationData(
-                    icon: Icons.calendar_month_rounded,
-                    background: AppColors.dangerSoft,
-                    foreground: AppColors.danger,
-                    title: 'Tagihan H-3',
-                    body: 'Listrik token Rp185.000 jatuh tempo dalam 3 hari.',
-                    time: 'Hari ini · 07.00',
-                    route: '/tagihan',
+              children: [
+                AppPageHeader(
+                  title: 'Notifikasi',
+                  onBack: () => context.pop(),
+                  action: TextButton(
+                    onPressed: () => context.push('/pengaturan'),
+                    child: const Text('Atur'),
                   ),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                if (viewModel.unreadCount > 0)
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      onPressed: viewModel.markAllRead,
+                      child: const Text('Tandai semua dibaca'),
+                    ),
+                  ),
+                if (viewModel.todayItems.isNotEmpty) ...[
+                  const SectionLabel('Hari ini'),
+                  const SizedBox(height: AppSpacing.xs),
+                  _NotificationList(items: viewModel.todayItems),
+                  const SizedBox(height: AppSpacing.md),
+                ],
+                if (viewModel.yesterdayItems.isNotEmpty) ...[
+                  const SectionLabel('Kemarin'),
+                  const SizedBox(height: AppSpacing.xs),
+                  _NotificationList(items: viewModel.yesterdayItems),
+                  const SizedBox(height: AppSpacing.md),
+                ],
+                Text(
+                  'Pengingat di aplikasi ini tidak dikirim lewat server. '
+                  'Semua riwayat tetap tersimpan di HP ini.',
+                  style: AppTextStyles.small,
+                ),
               ],
             ),
-            const SizedBox(height: AppSpacing.md),
-            const SectionLabel('Kemarin'),
-            const SizedBox(height: AppSpacing.xs),
-            _NotificationList(
-              read: settings.read,
-              items: const [
-                _NotificationData(
-                  icon: Icons.verified_user_outlined,
-                  background: AppColors.infoSoft,
-                  foreground: AppColors.info,
-                  title: 'Kontak OJK diperbarui',
-                  body: 'Nomor WhatsApp dan alamat ojk.go.id sudah diperbarui.',
-                  time: '20 Nov · 09.15',
-                  route: '/legalitas',
-                ),
-                _NotificationData(
-                  icon: Icons.check_circle_outline_rounded,
-                  background: AppColors.primarySoft,
-                  foreground: AppColors.primary,
-                  title: 'Kos bulanan lunas',
-                  body: 'Pengeluaran Rp1.800.000 dicatat otomatis.',
-                  time: '19 Nov · 08.30',
-                  route: '/tagihan',
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Text(
-              'Pengingat di aplikasi ini tidak dikirim lewat server. '
-              'Semua riwayat tetap tersimpan di HP ini.',
-              style: AppTextStyles.small,
-            ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 }
 
 class _NotificationList extends StatelessWidget {
-  const _NotificationList({required this.items, required this.read});
+  const _NotificationList({required this.items});
 
-  final List<_NotificationData> items;
-  final bool read;
+  final List<AppNotification> items;
 
   @override
   Widget build(BuildContext context) {
@@ -129,9 +97,10 @@ class _NotificationList extends StatelessWidget {
         children: [
           for (var index = 0; index < items.length; index++)
             _NotificationRow(
-              data: items[index],
+              item: items[index],
               showDivider: index > 0,
-              unread: !read,
+              onTap: () =>
+                  context.read<NotificationViewModel>().markRead(items[index]),
             ),
         ],
       ),
@@ -141,23 +110,25 @@ class _NotificationList extends StatelessWidget {
 
 class _NotificationRow extends StatelessWidget {
   const _NotificationRow({
-    required this.data,
+    required this.item,
     required this.showDivider,
-    required this.unread,
+    required this.onTap,
   });
 
-  final _NotificationData data;
+  final AppNotification item;
   final bool showDivider;
-  final bool unread;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final style = _styleFor(item.type);
     return InkWell(
       onTap: () {
-        if (data.route == '/tagihan') {
-          context.go(data.route);
+        onTap();
+        if (item.route == '/tagihan') {
+          context.go(item.route);
         } else {
-          context.push(data.route);
+          context.push(item.route);
         }
       },
       child: Container(
@@ -177,12 +148,12 @@ class _NotificationRow extends StatelessWidget {
               width: AppSizes.avatar,
               height: AppSizes.avatar,
               decoration: BoxDecoration(
-                color: data.background,
+                color: style.background,
                 shape: BoxShape.circle,
               ),
               child: Icon(
-                data.icon,
-                color: data.foreground,
+                style.icon,
+                color: style.foreground,
                 size: AppSizes.iconSmall,
               ),
             ),
@@ -194,9 +165,9 @@ class _NotificationRow extends StatelessWidget {
                   Row(
                     children: [
                       Expanded(
-                        child: Text(data.title, style: AppTextStyles.amount),
+                        child: Text(item.title, style: AppTextStyles.amount),
                       ),
-                      if (unread)
+                      if (!item.isRead)
                         Container(
                           width: AppSizes.dot,
                           height: AppSizes.dot,
@@ -208,10 +179,11 @@ class _NotificationRow extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: AppSpacing.xxs / 2),
-                  Text(data.body, style: AppTextStyles.small),
+                  Text(item.body, style: AppTextStyles.small),
                   const SizedBox(height: AppSpacing.xxs),
                   Text(
-                    data.time,
+                    '${formatTanggalBulan(item.createdAt)} · '
+                    '${formatJam(item.createdAt)}',
                     style: AppTextStyles.small.copyWith(
                       color: AppColors.textFaint,
                     ),
@@ -224,24 +196,41 @@ class _NotificationRow extends StatelessWidget {
       ),
     );
   }
+
+  _NotificationStyle _styleFor(AppNotificationType type) {
+    return switch (type) {
+      AppNotificationType.warning => const _NotificationStyle(
+        icon: Icons.warning_amber_rounded,
+        background: AppColors.warningSoft,
+        foreground: AppColors.warningText,
+      ),
+      AppNotificationType.bill => const _NotificationStyle(
+        icon: Icons.calendar_month_rounded,
+        background: AppColors.dangerSoft,
+        foreground: AppColors.danger,
+      ),
+      AppNotificationType.info => const _NotificationStyle(
+        icon: Icons.verified_user_outlined,
+        background: AppColors.infoSoft,
+        foreground: AppColors.info,
+      ),
+      AppNotificationType.success => const _NotificationStyle(
+        icon: Icons.check_circle_outline_rounded,
+        background: AppColors.primarySoft,
+        foreground: AppColors.primary,
+      ),
+    };
+  }
 }
 
-class _NotificationData {
-  const _NotificationData({
+class _NotificationStyle {
+  const _NotificationStyle({
     required this.icon,
     required this.background,
     required this.foreground,
-    required this.title,
-    required this.body,
-    required this.time,
-    required this.route,
   });
 
   final IconData icon;
   final Color background;
   final Color foreground;
-  final String title;
-  final String body;
-  final String time;
-  final String route;
 }

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
@@ -13,18 +12,18 @@ import '../../../core/widgets/primary_button.dart';
 import '../../../domain/calculators/runout_forecast.dart';
 import '../../../domain/models/expense.dart';
 import '../../auth/viewmodel/auth_viewmodel.dart';
-import '../../notifications/viewmodel/notifications_viewmodel.dart';
+import '../../notifications/viewmodel/notification_viewmodel.dart';
+import '../../settings/viewmodel/settings_viewmodel.dart';
 import '../viewmodel/home_viewmodel.dart';
 
-class HomeView extends ConsumerStatefulWidget {
+class HomeView extends StatefulWidget {
   const HomeView({super.key});
 
   @override
-  ConsumerState<HomeView> createState() => _HomeViewState();
+  State<HomeView> createState() => _HomeViewState();
 }
 
-class _HomeViewState extends ConsumerState<HomeView>
-    with WidgetsBindingObserver {
+class _HomeViewState extends State<HomeView> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
@@ -46,9 +45,13 @@ class _HomeViewState extends ConsumerState<HomeView>
 
   @override
   Widget build(BuildContext context) {
-    final notifications = ref.watch(notificationSettingsProvider);
-    return Consumer2<HomeViewModel, AuthViewModel>(
-      builder: (context, home, auth, _) {
+    return Consumer4<
+      HomeViewModel,
+      AuthViewModel,
+      NotificationViewModel,
+      SettingsViewModel
+    >(
+      builder: (context, home, auth, notifications, settings, _) {
         final name = auth.user?.name.split(' ').first ?? 'Kamu';
         final now = home.currentDate;
         final state = home.state;
@@ -70,13 +73,15 @@ class _HomeViewState extends ConsumerState<HomeView>
                       _Header(
                         name: name,
                         date: now,
-                        unreadCount: notifications.unreadCount,
+                        unreadCount: settings.notificationsEnabled
+                            ? notifications.unreadCount
+                            : 0,
                         onNotifications: () => context.push('/notifikasi'),
                       ),
                       const SizedBox(height: AppSpacing.md),
                       _HeroCard(state: state),
                       if (state.forecast.atRisk &&
-                          notifications.warningEnabled &&
+                          settings.warningEnabled &&
                           state.forecast.estimatedRunout != null) ...[
                         const SizedBox(height: AppSpacing.sm),
                         _WarningCard(

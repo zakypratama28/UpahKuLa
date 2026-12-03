@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_sizes.dart';
@@ -11,20 +11,19 @@ import '../../../core/format/tanggal.dart';
 import '../../../core/widgets/app_layout.dart';
 import '../../../core/widgets/labeled_field.dart';
 import '../../../core/widgets/primary_button.dart';
-import '../../../data/providers.dart';
 import '../../../domain/models/bill.dart';
-import '../../notifications/viewmodel/notifications_viewmodel.dart';
+import '../viewmodel/bill_viewmodel.dart';
 
-class BillEditView extends ConsumerStatefulWidget {
+class BillEditView extends StatefulWidget {
   const BillEditView({super.key, this.billId});
 
   final int? billId;
 
   @override
-  ConsumerState<BillEditView> createState() => _BillEditViewState();
+  State<BillEditView> createState() => _BillEditViewState();
 }
 
-class _BillEditViewState extends ConsumerState<BillEditView> {
+class _BillEditViewState extends State<BillEditView> {
   final _nameController = TextEditingController();
   final _amountController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
@@ -37,13 +36,12 @@ class _BillEditViewState extends ConsumerState<BillEditView> {
   @override
   void initState() {
     super.initState();
-    _dueDate = dateOnly(DateTime.now());
+    final viewModel = context.read<BillViewModel>();
+    _dueDate = viewModel.today;
     final id = widget.billId;
     if (id == null) return;
-    ref.read(billRepositoryProvider).watchAll().first.then((bills) {
-      if (!mounted) return;
-      final bill = bills.where((item) => item.id == id).firstOrNull;
-      if (bill == null) return;
+    viewModel.getById(id).then((bill) {
+      if (!mounted || bill == null) return;
       setState(() {
         _existing = bill;
         _nameController.text = bill.name;
@@ -89,15 +87,15 @@ class _BillEditViewState extends ConsumerState<BillEditView> {
       paidDate: existing?.paidDate,
       reminderDays: _reminderDays,
     );
-    final repository = ref.read(billRepositoryProvider);
-    if (existing == null) {
-      await repository.add(bill);
-    } else {
-      await repository.update(bill);
-    }
-    ref.invalidate(billsProvider);
-    await ref.read(notificationSettingsProvider.notifier).syncSchedules();
+    final viewModel = context.read<BillViewModel>();
+    final saved = existing == null
+        ? await viewModel.add(bill)
+        : await viewModel.update(bill);
     if (!mounted) return;
+    if (!saved) {
+      setState(() => _saving = false);
+      return;
+    }
     context.pop();
   }
 

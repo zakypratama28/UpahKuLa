@@ -1,4 +1,4 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/foundation.dart';
 
 import '../../../domain/calculators/loan_cost.dart';
 
@@ -39,27 +39,27 @@ class LoanFormState {
   }
 }
 
-final loanFormProvider = NotifierProvider<LoanFormViewModel, LoanFormState>(
-  LoanFormViewModel.new,
-);
-
-class LoanFormViewModel extends Notifier<LoanFormState> {
-  @override
-  LoanFormState build() => const LoanFormState();
+class LoanCalcViewModel extends ChangeNotifier {
+  LoanFormState _state = const LoanFormState();
+  LoanFormState get state => _state;
 
   void updatePrincipal(int value) {
-    state = state.copyWith(principal: value, showValidation: false);
+    _state = _state.copyWith(principal: value, showValidation: false);
+    notifyListeners();
   }
 
   void updateTotalRepayment(int value) {
-    state = state.copyWith(totalRepayment: value, showValidation: false);
+    _state = _state.copyWith(totalRepayment: value, showValidation: false);
+    notifyListeners();
   }
 
   void updateTenor(int value) {
-    state = state.copyWith(tenorDays: value, showValidation: false);
+    _state = _state.copyWith(tenorDays: value, showValidation: false);
+    notifyListeners();
   }
 
   void validate() {
-    state = state.copyWith(showValidation: true);
+    _state = _state.copyWith(showValidation: true);
+    notifyListeners();
   }
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../app/theme/app_colors.dart';
@@ -7,6 +8,7 @@ import '../../../app/theme/app_sizes.dart';
 import '../../../app/theme/app_text.dart';
 import '../../../core/params/app_params.dart';
 import '../../../core/widgets/app_layout.dart';
+import '../../settings/viewmodel/settings_viewmodel.dart';
 
 class LegalityView extends StatelessWidget {
   const LegalityView({super.key});
@@ -32,81 +34,101 @@ class LegalityView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            AppSpacing.sm,
-            AppSpacing.lg,
-            AppSpacing.xxl,
-          ),
-          children: [
-            AppPageHeader(title: 'Cek Legalitas', onBack: () => context.pop()),
-            const SizedBox(height: AppSpacing.sm),
-            const Text(
-              'Cek sebelum meminjam',
-              style: AppTextStyles.screenTitle,
-            ),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              'Keputusan legal atau ilegal ada di OJK. Pilih salah satu jalur '
-              'resmi di bawah.',
-              style: AppTextStyles.body,
-            ),
-            const SizedBox(height: AppSpacing.md),
-            _ChannelCard(
-              icon: Icons.chat_bubble_outline_rounded,
-              background: AppColors.successSoft,
-              foreground: AppColors.success,
-              title: 'Buka WhatsApp OJK',
-              subtitle: AppParams.ojkWhatsappDisplay,
-              onTap: () => _open(context, AppParams.ojkWhatsappUrl),
-            ),
-            const SizedBox(height: AppSpacing.xs),
-            _ChannelCard(
-              icon: Icons.phone_outlined,
-              background: AppColors.infoSoft,
-              foreground: AppColors.info,
-              title: 'Telepon Kontak OJK 157',
-              subtitle: 'Layanan konsumen OJK',
-              onTap: () => _open(context, AppParams.ojkPhoneUrl),
-            ),
-            const SizedBox(height: AppSpacing.xs),
-            _ChannelCard(
-              icon: Icons.public_rounded,
-              background: AppColors.violetSoft,
-              foreground: AppColors.violet,
-              title: 'Buka direktori di ojk.go.id',
-              subtitle: 'Daftar penyelenggara berizin',
-              onTap: () => _open(context, AppParams.ojkWebsiteUrl),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            _StepsCard(),
-            const SizedBox(height: AppSpacing.sm),
-            _WarningNote(),
-            const SizedBox(height: AppSpacing.md),
-            Row(
+    return Consumer<SettingsViewModel>(
+      builder: (context, settings, _) {
+        final parameter = settings.parameter;
+        return Scaffold(
+          body: SafeArea(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.sm,
+                AppSpacing.lg,
+                AppSpacing.xxl,
+              ),
               children: [
-                Expanded(
-                  child: Text(
-                    'Panduan diperbarui ${AppParams.panduanDiperbarui}',
-                    style: AppTextStyles.small,
+                AppPageHeader(
+                  title: 'Cek Legalitas',
+                  onBack: () => context.pop(),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                const Text(
+                  'Cek sebelum meminjam',
+                  style: AppTextStyles.screenTitle,
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  'Keputusan legal atau ilegal ada di OJK. Pilih salah satu jalur '
+                  'resmi di bawah.',
+                  style: AppTextStyles.body,
+                ),
+                const SizedBox(height: AppSpacing.md),
+                _ChannelCard(
+                  icon: Icons.chat_bubble_outline_rounded,
+                  background: AppColors.successSoft,
+                  foreground: AppColors.success,
+                  title: 'Buka WhatsApp OJK',
+                  subtitle:
+                      parameter?.ojkWhatsappDisplay ??
+                      AppParams.ojkWhatsappDisplay,
+                  onTap: () => _open(
+                    context,
+                    parameter?.ojkWhatsappUrl ?? AppParams.ojkWhatsappUrl,
                   ),
                 ),
+                const SizedBox(height: AppSpacing.xs),
+                _ChannelCard(
+                  icon: Icons.phone_outlined,
+                  background: AppColors.infoSoft,
+                  foreground: AppColors.info,
+                  title: 'Telepon Kontak OJK 157',
+                  subtitle: 'Layanan konsumen OJK',
+                  onTap: () => _open(
+                    context,
+                    parameter?.ojkPhoneUrl ?? AppParams.ojkPhoneUrl,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                _ChannelCard(
+                  icon: Icons.public_rounded,
+                  background: AppColors.violetSoft,
+                  foreground: AppColors.violet,
+                  title: 'Buka direktori di ojk.go.id',
+                  subtitle: 'Daftar penyelenggara berizin',
+                  onTap: () => _open(
+                    context,
+                    parameter?.ojkWebsiteUrl ?? AppParams.ojkWebsiteUrl,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                _StepsCard(),
+                const SizedBox(height: AppSpacing.sm),
+                _WarningNote(),
+                const SizedBox(height: AppSpacing.md),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Panduan diperbarui '
+                        '${parameter?.updatedAt ?? AppParams.panduanDiperbarui}',
+                        style: AppTextStyles.small,
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () => context.push('/panduan'),
+                      child: const Text('Hak saat ditagih'),
+                    ),
+                  ],
+                ),
                 TextButton(
-                  onPressed: () => context.push('/panduan'),
-                  child: const Text('Hak saat ditagih'),
+                  onPressed: () => context.push('/kalkulator'),
+                  child: const Text('Hitung biaya pinjaman'),
                 ),
               ],
             ),
-            TextButton(
-              onPressed: () => context.push('/kalkulator'),
-              child: const Text('Hitung biaya pinjaman'),
-            ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 }

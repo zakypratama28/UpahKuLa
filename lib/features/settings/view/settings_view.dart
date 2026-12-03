@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
@@ -10,112 +9,121 @@ import '../../../core/params/app_params.dart';
 import '../../../core/widgets/adaptive_switch.dart';
 import '../../../core/widgets/app_layout.dart';
 import '../../home/viewmodel/home_viewmodel.dart';
-import '../../notifications/viewmodel/notifications_viewmodel.dart';
-import '../../profile/viewmodel/profile_actions_viewmodel.dart';
+import '../viewmodel/settings_viewmodel.dart';
 
-class SettingsView extends ConsumerWidget {
+class SettingsView extends StatelessWidget {
   const SettingsView({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final settings = ref.watch(notificationSettingsProvider);
-    final controller = ref.read(notificationSettingsProvider.notifier);
-    final profileState = ref.watch(profileActionsProvider);
-
-    return Scaffold(
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            AppSpacing.sm,
-            AppSpacing.lg,
-            AppSpacing.xxl,
-          ),
-          children: [
-            AppPageHeader(title: 'Pengaturan', onBack: () => context.pop()),
-            const SizedBox(height: AppSpacing.sm),
-            const SectionLabel('Notifikasi'),
-            const SizedBox(height: AppSpacing.xs),
-            _Card(
-              children: [
-                _SwitchRow(
-                  title: 'Pengingat tagihan',
-                  subtitle: 'H-3 dan H-1 sebelum jatuh tempo',
-                  value: settings.billRemindersEnabled,
-                  onChanged: controller.toggleBillReminders,
-                ),
-                _SwitchRow(
-                  title: 'Peringatan dini',
-                  subtitle: 'Saat uang diperkirakan habis',
-                  value: settings.warningEnabled,
-                  onChanged: controller.toggleWarning,
-                ),
-                _SwitchRow(
-                  title: 'Pengingat catat harian',
-                  subtitle:
-                      'Setiap pukul '
-                      '${AppParams.dailyReminderHour.toString().padLeft(2, '0')}.00',
-                  value: settings.dailyReminderEnabled,
-                  onChanged: controller.toggleDailyReminder,
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.md),
-            const SectionLabel('Parameter resmi'),
-            const SizedBox(height: AppSpacing.xs),
-            const _Card(
-              children: [
-                _InfoRow(label: 'UMK acuan', value: AppParams.umkLabel),
-                _InfoRow(
-                  label: 'Kontak OJK',
-                  value:
-                      '${AppParams.ojkPhoneDisplay} / '
-                      '${AppParams.ojkWhatsappDisplay}',
-                ),
-                _InfoRow(
-                  label: 'Terakhir diperbarui',
-                  value: AppParams.panduanDiperbarui,
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.md),
-            const SectionLabel('Data'),
-            const SizedBox(height: AppSpacing.xs),
-            _Card(
-              children: [
-                const _InfoRow(
-                  label: 'Data tersimpan di perangkat ini',
-                  value: 'Tidak dikirim ke server',
-                ),
-                _ActionRow(
-                  title: 'Hapus semua data',
-                  danger: true,
-                  onTap: profileState.isClearing
-                      ? null
-                      : () => _confirmDelete(context, ref),
-                ),
-              ],
-            ),
-            if (profileState.error != null) ...[
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                profileState.error!,
-                style: AppTextStyles.small.copyWith(color: AppColors.danger),
+  Widget build(BuildContext context) {
+    return Consumer<SettingsViewModel>(
+      builder: (context, settings, _) {
+        final parameter = settings.parameter;
+        return Scaffold(
+          body: SafeArea(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.sm,
+                AppSpacing.lg,
+                AppSpacing.xxl,
               ),
-            ],
-            const SizedBox(height: AppSpacing.md),
-            Text(
-              'UpahKu versi ${AppParams.appVersion}',
-              textAlign: TextAlign.center,
-              style: AppTextStyles.small,
+              children: [
+                AppPageHeader(title: 'Pengaturan', onBack: () => context.pop()),
+                const SizedBox(height: AppSpacing.sm),
+                const SectionLabel('Notifikasi'),
+                const SizedBox(height: AppSpacing.xs),
+                _Card(
+                  children: [
+                    _SwitchRow(
+                      title: 'Pengingat tagihan',
+                      subtitle: 'H-3 dan H-1 sebelum jatuh tempo',
+                      value: settings.billRemindersEnabled,
+                      onChanged: settings.toggleBillReminders,
+                    ),
+                    _SwitchRow(
+                      title: 'Peringatan dini',
+                      subtitle: 'Saat uang diperkirakan habis',
+                      value: settings.warningEnabled,
+                      onChanged: settings.toggleWarning,
+                    ),
+                    _SwitchRow(
+                      title: 'Pengingat catat harian',
+                      subtitle:
+                          'Setiap pukul '
+                          '${AppParams.dailyReminderHour.toString().padLeft(2, '0')}.00',
+                      value: settings.dailyReminderEnabled,
+                      onChanged: settings.toggleDailyReminder,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.md),
+                const SectionLabel('Parameter resmi'),
+                const SizedBox(height: AppSpacing.xs),
+                _Card(
+                  children: [
+                    _InfoRow(
+                      label: 'UMK acuan',
+                      value: parameter?.umkLabel ?? AppParams.umkLabel,
+                    ),
+                    _InfoRow(
+                      label: 'Kontak OJK',
+                      value:
+                          '${parameter?.ojkPhoneDisplay ?? AppParams.ojkPhoneDisplay} / '
+                          '${parameter?.ojkWhatsappDisplay ?? AppParams.ojkWhatsappDisplay}',
+                    ),
+                    _InfoRow(
+                      label: 'Terakhir diperbarui',
+                      value:
+                          parameter?.updatedAt ?? AppParams.panduanDiperbarui,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.md),
+                const SectionLabel('Data'),
+                const SizedBox(height: AppSpacing.xs),
+                _Card(
+                  children: [
+                    const _InfoRow(
+                      label: 'Data tersimpan di perangkat ini',
+                      value: 'Tidak dikirim ke server',
+                    ),
+                    _ActionRow(
+                      title: 'Hapus semua data',
+                      danger: true,
+                      onTap: settings.isClearing
+                          ? null
+                          : () => _confirmDelete(context, settings),
+                    ),
+                  ],
+                ),
+                if (settings.error != null) ...[
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    settings.error!,
+                    style: AppTextStyles.small.copyWith(
+                      color: AppColors.danger,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: AppSpacing.md),
+                Text(
+                  'UpahKu versi ${AppParams.appVersion}',
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.small,
+                ),
+              ],
             ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 
-  Future<void> _confirmDelete(BuildContext context, WidgetRef ref) async {
+  Future<void> _confirmDelete(
+    BuildContext context,
+    SettingsViewModel settings,
+  ) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -141,9 +149,7 @@ class SettingsView extends ConsumerWidget {
       ),
     );
     if (confirmed != true) return;
-    final ok = await ref
-        .read(profileActionsProvider.notifier)
-        .clearFinancialData();
+    final ok = await settings.clearFinancialData();
     if (!ok || !context.mounted) return;
     context.read<HomeViewModel>().refresh();
     context.go('/setup/1');
