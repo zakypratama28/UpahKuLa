@@ -47,6 +47,7 @@ GoRouter createRouter({
       final setupDone = profile.setupComplete;
       final atOnboarding = location.startsWith('/onboarding');
       final atSetup = location.startsWith('/setup');
+      final atSetupEdit = atSetup && state.uri.queryParameters['ubah'] == '1';
       final atCover = location == '/cover';
       final atMasuk = location == '/masuk';
       final atDaftar = location == '/daftar';
@@ -66,6 +67,9 @@ GoRouter createRouter({
         }
         return atOnboarding || atSetup ? null : '/setup/1';
       }
+
+      // Mode ubah data gaji tetap boleh dibuka setelah setup selesai.
+      if (atSetupEdit) return null;
 
       if (!profile.notificationPermissionAsked) {
         return atIzin ? null : '/izin';

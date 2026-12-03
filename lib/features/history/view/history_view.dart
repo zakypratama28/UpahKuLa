@@ -128,7 +128,7 @@ class _HistoryViewState extends State<HistoryView> {
   void _openDetail(Expense expense) {
     final id = expense.id;
     if (id == null) return;
-    context.push('/riwayat/detail/$id');
+    context.push('/riwayat/$id');
   }
 
   Future<void> _confirmDelete(

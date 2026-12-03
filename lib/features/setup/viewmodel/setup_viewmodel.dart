@@ -152,6 +152,11 @@ class SetupViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  void reset() {
+    _state = _recalculate(const SetupState());
+    notifyListeners();
+  }
+
   void loadFromProfile(PayProfile profile, List<FixedCost> costs) {
     _set(
       _state.copyWith(

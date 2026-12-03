@@ -165,7 +165,7 @@ class _Body extends StatelessWidget {
         const SizedBox(height: AppSpacing.lg),
         PrimaryButton(
           label: 'Ubah catatan',
-          onPressed: () => context.push('/riwayat/edit/${expense.id}'),
+          onPressed: () => context.push('/riwayat/${expense.id}/ubah'),
         ),
         const SizedBox(height: AppSpacing.xs),
         SecondaryButton(

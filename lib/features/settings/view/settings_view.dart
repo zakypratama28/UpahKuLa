@@ -9,6 +9,7 @@ import '../../../core/params/app_params.dart';
 import '../../../core/widgets/adaptive_switch.dart';
 import '../../../core/widgets/app_layout.dart';
 import '../../home/viewmodel/home_viewmodel.dart';
+import '../../setup/viewmodel/setup_viewmodel.dart';
 import '../viewmodel/settings_viewmodel.dart';
 
 class SettingsView extends StatelessWidget {
@@ -151,6 +152,7 @@ class SettingsView extends StatelessWidget {
     if (confirmed != true) return;
     final ok = await settings.clearFinancialData();
     if (!ok || !context.mounted) return;
+    context.read<SetupViewModel>().reset();
     context.read<HomeViewModel>().refresh();
     context.go('/setup/1');
   }
