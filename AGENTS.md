@@ -1,3 +1,8 @@
+> **ATURAN TERBARU (menang atas semua isi di bawah):** proyek ini memakai
+> `provider` + `ChangeNotifier` + `Consumer`. **DILARANG** memakai
+> `flutter_riverpod`/`riverpod`. **Drift TETAP dipakai** sebagai sumber data di
+> balik Repository. Baca `PLAN-AFL2.md` sebelum mengerjakan apa pun.
+
 # UpahKu — Panduan Build (Flutter, Front-End Dulu)
 
 > Gajimu, sampai gajian.
