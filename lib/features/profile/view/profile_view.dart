@@ -9,6 +9,7 @@ import '../../../core/format/rupiah.dart';
 import '../../../core/format/tanggal.dart';
 import '../../../core/widgets/adaptive_button.dart';
 import '../../auth/viewmodel/auth_viewmodel.dart';
+import '../../setup/viewmodel/setup_viewmodel.dart';
 import '../viewmodel/profile_viewmodel.dart';
 
 class ProfileView extends StatelessWidget {
@@ -77,7 +78,10 @@ class ProfileView extends StatelessWidget {
                     _MenuRow(
                       icon: Icons.payments_outlined,
                       title: 'Ubah data gaji',
-                      onTap: () => context.push('/setup/1?ubah=1'),
+                      onTap: () {
+                        context.read<SetupViewModel>().reset();
+                        context.push('/setup/1?ubah=1');
+                      },
                     ),
                     _MenuRow(
                       icon: Icons.calendar_month_outlined,

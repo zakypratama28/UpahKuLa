@@ -75,6 +75,10 @@ void main() {
 
     expect(find.text('Atur siklus gajian'), findsOneWidget);
     expect(find.text('Langkah 1 dari 2'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Kembali'));
+    await tester.pumpAndSettle();
+    expect(find.text('Gaji bulanan'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

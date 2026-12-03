@@ -78,7 +78,7 @@ class _SetupViewState extends State<SetupView> {
     await profile.reload();
     if (!mounted) return;
     if (widget.editMode) {
-      context.pop();
+      context.go('/akun');
       return;
     }
     context.go(profile.notificationPermissionAsked ? '/beranda' : '/izin');
@@ -136,6 +136,8 @@ class _SetupViewState extends State<SetupView> {
                                             ? '/setup/1?ubah=1'
                                             : '/setup/1',
                                       );
+                                    } else if (widget.editMode) {
+                                      context.go('/akun');
                                     } else {
                                       context.pop();
                                     }
