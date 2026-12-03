@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:upahku/app/theme/app_theme.dart';
-import 'package:upahku/data/providers.dart';
 import 'package:upahku/domain/models/bill.dart';
 import 'package:upahku/features/bills/view/bills_view.dart';
 
 import '../../../support/fake_repositories.dart';
+import '../../../support/test_harness.dart';
 
 void main() {
   testWidgets('tagihan menampilkan bulan dan tab belum lunas/lunas', (
@@ -42,14 +41,9 @@ void main() {
       ],
     );
 
+    final harness = await TestHarness.create(now: now, bills: repository);
     await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          billRepositoryProvider.overrideWithValue(repository),
-          nowProvider.overrideWithValue(() => now),
-        ],
-        child: MaterialApp(theme: AppTheme.light, home: const BillsView()),
-      ),
+      testScreen(harness, const BillsView(), theme: AppTheme.light),
     );
     await tester.pumpAndSettle();
 

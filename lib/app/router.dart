@@ -1,12 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../app/theme/app_sizes.dart';
 import '../app/theme/app_text.dart';
 import '../core/widgets/primary_button.dart';
-import '../data/providers.dart';
-import '../data/repositories/settings_repository.dart';
 import '../features/auth/view/login_view.dart';
 import '../features/auth/view/register_view.dart';
 import '../features/auth/view/forgot_password_view.dart';
@@ -25,6 +22,7 @@ import '../features/notifications/view/notification_permission_view.dart';
 import '../features/notifications/view/notifications_view.dart';
 import '../features/onboarding/view/onboarding_view.dart';
 import '../features/profile/view/profile_view.dart';
+import '../features/profile/viewmodel/profile_viewmodel.dart';
 import '../features/rights/view/rights_view.dart';
 import '../features/settings/view/settings_view.dart';
 import '../features/setup/view/setup_view.dart';
@@ -33,23 +31,20 @@ import '../features/summary/view/summary_view.dart';
 import '../features/warning/view/warning_view.dart';
 import 'app_shell.dart';
 
-GoRouter createRouter(
-  SettingsRepository settings,
-  AuthController auth, {
-  Listenable? refresh,
+GoRouter createRouter({
+  required AuthViewModel auth,
+  required ProfileViewModel profile,
 }) {
   return GoRouter(
     initialLocation: '/splash',
-    refreshListenable: refresh == null
-        ? auth
-        : Listenable.merge([auth, refresh]),
+    refreshListenable: Listenable.merge([auth, profile]),
     redirect: (context, state) {
       final location = state.matchedLocation;
       if (location == '/splash') return null;
 
       final user = auth.user;
-      final onboardingDone = settings.onboardingDone;
-      final setupDone = settings.setupComplete;
+      final onboardingDone = profile.onboardingDone;
+      final setupDone = profile.setupComplete;
       final atOnboarding = location.startsWith('/onboarding');
       final atSetup = location.startsWith('/setup');
       final atCover = location == '/cover';
@@ -72,7 +67,7 @@ GoRouter createRouter(
         return atOnboarding || atSetup ? null : '/setup/1';
       }
 
-      if (!settings.notificationPermissionAsked) {
+      if (!profile.notificationPermissionAsked) {
         return atIzin ? null : '/izin';
       }
 
@@ -241,12 +236,3 @@ GoRouter createRouter(
     },
   );
 }
-
-final routerProvider = Provider<GoRouter>((ref) {
-  final router = createRouter(
-    ref.watch(settingsRepositoryProvider),
-    ref.watch(authControllerProvider),
-  );
-  ref.onDispose(router.dispose);
-  return router;
-});

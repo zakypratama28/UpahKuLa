@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:upahku/app/theme/app_theme.dart';
-import 'package:upahku/data/providers.dart';
 import 'package:upahku/domain/models/fixed_cost.dart';
 import 'package:upahku/domain/models/pay_profile.dart';
 import 'package:upahku/features/calculator/view/calculator_view.dart';
 
 import '../../../support/fake_repositories.dart';
+import '../../../support/test_harness.dart';
 
 void main() {
   testWidgets('kalkulator menampilkan biaya pinjaman dan hari uang aman', (
@@ -40,15 +39,12 @@ void main() {
         ),
       ],
     );
+    final harness = await TestHarness.create(
+      now: DateTime(2026, 11, 25),
+      settings: settings,
+    );
     await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          settingsRepositoryProvider.overrideWithValue(settings),
-          expenseRepositoryProvider.overrideWithValue(FakeExpenseRepository()),
-          nowProvider.overrideWithValue(() => DateTime(2026, 11, 25)),
-        ],
-        child: MaterialApp(theme: AppTheme.light, home: const CalculatorView()),
-      ),
+      testScreen(harness, const CalculatorView(), theme: AppTheme.light),
     );
     await tester.pumpAndSettle();
 

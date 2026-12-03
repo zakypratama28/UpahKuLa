@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:upahku/app/theme/app_theme.dart';
-import 'package:upahku/data/providers.dart';
 import 'package:upahku/domain/models/pay_profile.dart';
 import 'package:upahku/features/setup/view/setup_view.dart';
 
 import '../../../support/fake_repositories.dart';
+import '../../../support/test_harness.dart';
 
 void main() {
   testWidgets('setup memperbarui pratinjau Uang Aman Harian saat diisi', (
@@ -20,14 +19,12 @@ void main() {
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 
     final repository = FakeSettingsRepository();
+    final harness = await TestHarness.create(
+      now: DateTime(2026, 11, 25),
+      settings: repository,
+    );
     await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          settingsRepositoryProvider.overrideWithValue(repository),
-          nowProvider.overrideWithValue(() => DateTime(2026, 11, 25)),
-        ],
-        child: MaterialApp(theme: AppTheme.light, home: const SetupView()),
-      ),
+      testScreen(harness, const SetupView(), theme: AppTheme.light),
     );
     await tester.pumpAndSettle();
 
@@ -58,16 +55,15 @@ void main() {
         savingsPercent: 10,
       ),
     );
+    final harness = await TestHarness.create(
+      now: DateTime(2026, 11, 25),
+      settings: repository,
+    );
     await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          settingsRepositoryProvider.overrideWithValue(repository),
-          nowProvider.overrideWithValue(() => DateTime(2026, 11, 25)),
-        ],
-        child: MaterialApp(
-          theme: AppTheme.light,
-          home: const SetupView(step: 2, editMode: true),
-        ),
+      testScreen(
+        harness,
+        const SetupView(step: 2, editMode: true),
+        theme: AppTheme.light,
       ),
     );
     await tester.pumpAndSettle();

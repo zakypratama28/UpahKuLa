@@ -1,9 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:upahku/app/theme/app_theme.dart';
-import 'package:upahku/data/providers.dart';
 import 'package:upahku/domain/models/bill.dart';
 import 'package:upahku/domain/models/expense.dart';
 import 'package:upahku/domain/models/fixed_cost.dart';
@@ -24,6 +21,7 @@ import 'package:upahku/features/auth/view/register_view.dart';
 import 'package:upahku/features/onboarding/view/onboarding_view.dart';
 
 import '../support/fake_repositories.dart';
+import '../support/test_harness.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -94,11 +92,19 @@ void main() {
     ),
   );
 
-  Future<void> pumpScreen(
-    WidgetTester tester,
-    Widget screen, {
-    List<Override> extra = const [],
-  }) async {
+  late TestHarness harness;
+
+  setUp(() async {
+    harness = await TestHarness.create(
+      now: now,
+      settings: settings,
+      expenses: expenses,
+      bills: bills,
+      auth: auth,
+    );
+  });
+
+  Future<void> pumpScreen(WidgetTester tester, Widget screen) async {
     tester.view.physicalSize = const Size(360, 800);
     tester.view.devicePixelRatio = 1;
     tester.platformDispatcher.textScaleFactorTestValue = 1.3;
@@ -106,19 +112,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          settingsRepositoryProvider.overrideWithValue(settings),
-          expenseRepositoryProvider.overrideWithValue(expenses),
-          billRepositoryProvider.overrideWithValue(bills),
-          authRepositoryProvider.overrideWithValue(auth),
-          nowProvider.overrideWithValue(() => now),
-          ...extra,
-        ],
-        child: MaterialApp(theme: AppTheme.light, home: screen),
-      ),
-    );
+    await tester.pumpWidget(testScreen(harness, screen, theme: AppTheme.light));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(tester.takeException(), isNull);

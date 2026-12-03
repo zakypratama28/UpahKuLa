@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:upahku/app/theme/app_theme.dart';
-import 'package:upahku/data/providers.dart';
 import 'package:upahku/domain/models/expense.dart';
 import 'package:upahku/features/history/view/history_view.dart';
 
 import '../../../support/fake_repositories.dart';
+import '../../../support/test_harness.dart';
 
 void main() {
   testWidgets('riwayat menyaring minggu, hari ini, dan bulan', (tester) async {
@@ -42,14 +41,9 @@ void main() {
       ],
     );
 
+    final harness = await TestHarness.create(now: today, expenses: repository);
     await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          expenseRepositoryProvider.overrideWithValue(repository),
-          nowProvider.overrideWithValue(() => today),
-        ],
-        child: MaterialApp(theme: AppTheme.light, home: const HistoryView()),
-      ),
+      testScreen(harness, const HistoryView(), theme: AppTheme.light),
     );
     await tester.pumpAndSettle();
 

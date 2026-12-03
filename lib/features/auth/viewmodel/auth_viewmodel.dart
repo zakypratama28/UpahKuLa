@@ -1,8 +1,6 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/legacy.dart';
 
 import '../../../core/session/session_manager.dart';
-import '../../../data/providers.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../../../domain/models/user.dart';
 
@@ -112,10 +110,3 @@ class AuthViewModel extends ChangeNotifier {
     notifyListeners();
   }
 }
-
-/// Alias sementara agar kode Riverpod yang belum dimigrasi tetap compile.
-typedef AuthController = AuthViewModel;
-
-final authControllerProvider = ChangeNotifierProvider<AuthViewModel>(
-  (ref) => AuthViewModel(ref.watch(authRepositoryProvider)),
-);

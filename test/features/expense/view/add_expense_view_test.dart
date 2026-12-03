@@ -1,14 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:upahku/app/theme/app_theme.dart';
-import 'package:upahku/data/providers.dart';
 import 'package:upahku/domain/models/expense.dart';
 import 'package:upahku/domain/models/fixed_cost.dart';
 import 'package:upahku/domain/models/pay_profile.dart';
 import 'package:upahku/features/expense/view/add_expense_view.dart';
 
 import '../../../support/fake_repositories.dart';
+import '../../../support/test_harness.dart';
 
 void main() {
   testWidgets('catat memperbarui sisa uang aman setelah nominal diisi', (
@@ -55,15 +54,13 @@ void main() {
       ],
     );
 
+    final harness = await TestHarness.create(
+      now: DateTime(2026, 11, 25, 12),
+      settings: settings,
+      expenses: expenses,
+    );
     await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          settingsRepositoryProvider.overrideWithValue(settings),
-          expenseRepositoryProvider.overrideWithValue(expenses),
-          nowProvider.overrideWithValue(() => DateTime(2026, 11, 25, 12)),
-        ],
-        child: MaterialApp(theme: AppTheme.light, home: const AddExpenseView()),
-      ),
+      testScreen(harness, const AddExpenseView(), theme: AppTheme.light),
     );
     await tester.pumpAndSettle();
 

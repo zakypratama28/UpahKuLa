@@ -31,7 +31,9 @@ class _AddExpenseViewState extends State<AddExpenseView> {
   @override
   void initState() {
     super.initState();
-    context.read<AddExpenseViewModel>().reset();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.read<AddExpenseViewModel>().reset();
+    });
   }
 
   @override

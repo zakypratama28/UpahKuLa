@@ -1,22 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import 'router.dart';
 import 'theme/app_colors.dart';
 import 'theme/app_theme.dart';
 
-class UpahKuApp extends ConsumerWidget {
-  const UpahKuApp({super.key, this.router});
+class UpahKuApp extends StatelessWidget {
+  const UpahKuApp({super.key, required this.router});
 
-  /// Router dari `MultiProvider` untuk produksi. Bila null, dipakai router
-  /// Riverpod lama selama masa transisi.
-  final GoRouter? router;
+  final GoRouter router;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
         statusBarColor: AppColors.transparent,
@@ -30,7 +26,7 @@ class UpahKuApp extends ConsumerWidget {
         title: 'UpahKu',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light,
-        routerConfig: router ?? ref.watch(routerProvider),
+        routerConfig: router,
         locale: const Locale('id'),
         supportedLocales: const [Locale('id')],
         localizationsDelegates: const [

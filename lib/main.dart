@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -10,7 +9,6 @@ import 'app/router.dart';
 import 'app/theme/app_colors.dart';
 import 'data/db/app_database.dart';
 import 'data/notifications/notification_service.dart';
-import 'data/providers.dart';
 import 'data/repositories/bill_repository.dart';
 import 'data/repositories/expense_repository.dart';
 import 'data/repositories/local_auth_repository.dart';
@@ -45,23 +43,7 @@ Future<void> main() async {
   await auth.loadCurrentUser();
   final profile = ProfileViewModel(settings, localData, now);
   await profile.reload();
-  final router = createRouter(settings, auth, refresh: profile);
-
-  // Container Riverpod lama dipertahankan sampai semua layar pindah ke provider.
-  final container = ProviderContainer(
-    overrides: [
-      sharedPreferencesProvider.overrideWithValue(preferences),
-      appDatabaseProvider.overrideWithValue(database),
-      settingsRepositoryProvider.overrideWithValue(settings),
-      authRepositoryProvider.overrideWithValue(authRepository),
-      localDataRepositoryProvider.overrideWithValue(localData),
-      expenseRepositoryProvider.overrideWithValue(expenseRepository),
-      billRepositoryProvider.overrideWithValue(billRepository),
-      notificationServiceProvider.overrideWithValue(notifications),
-      nowProvider.overrideWithValue(now),
-      authControllerProvider.overrideWith((ref) => auth),
-    ],
-  );
+  final router = createRouter(auth: auth, profile: profile);
 
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
@@ -90,10 +72,7 @@ Future<void> main() async {
         auth: auth,
         profile: profile,
       ),
-      child: UncontrolledProviderScope(
-        container: container,
-        child: UpahKuApp(router: router),
-      ),
+      child: UpahKuApp(router: router),
     ),
   );
 }
