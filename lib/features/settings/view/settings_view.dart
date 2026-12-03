@@ -10,7 +10,7 @@ import '../../../core/widgets/adaptive_switch.dart';
 import '../../../core/widgets/app_layout.dart';
 import '../../home/viewmodel/home_viewmodel.dart';
 import '../../notifications/viewmodel/notifications_viewmodel.dart';
-import '../../profile/viewmodel/profile_viewmodel.dart';
+import '../../profile/viewmodel/profile_actions_viewmodel.dart';
 
 class SettingsView extends ConsumerWidget {
   const SettingsView({super.key});
@@ -19,7 +19,7 @@ class SettingsView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(notificationSettingsProvider);
     final controller = ref.read(notificationSettingsProvider.notifier);
-    final profileState = ref.watch(profileViewModelProvider);
+    final profileState = ref.watch(profileActionsProvider);
 
     return Scaffold(
       body: SafeArea(
@@ -141,7 +141,7 @@ class SettingsView extends ConsumerWidget {
     );
     if (confirmed != true) return;
     final ok = await ref
-        .read(profileViewModelProvider.notifier)
+        .read(profileActionsProvider.notifier)
         .clearFinancialData();
     if (!ok || !context.mounted) return;
     ref.invalidate(homeViewModelProvider);

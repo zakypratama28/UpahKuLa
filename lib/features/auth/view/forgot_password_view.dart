@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_sizes.dart';
@@ -8,17 +8,17 @@ import '../../../app/theme/app_text.dart';
 import '../../../core/widgets/app_layout.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/secondary_button.dart';
-import '../../../data/providers.dart';
 import '../../auth/viewmodel/auth_viewmodel.dart';
+import '../../profile/viewmodel/profile_viewmodel.dart';
 
-class ForgotPasswordView extends ConsumerStatefulWidget {
+class ForgotPasswordView extends StatefulWidget {
   const ForgotPasswordView({super.key});
 
   @override
-  ConsumerState<ForgotPasswordView> createState() => _ForgotPasswordViewState();
+  State<ForgotPasswordView> createState() => _ForgotPasswordViewState();
 }
 
-class _ForgotPasswordViewState extends ConsumerState<ForgotPasswordView> {
+class _ForgotPasswordViewState extends State<ForgotPasswordView> {
   bool _working = false;
 
   Future<void> _resetAccount() async {
@@ -47,8 +47,10 @@ class _ForgotPasswordViewState extends ConsumerState<ForgotPasswordView> {
     );
     if (confirmed != true || !mounted) return;
     setState(() => _working = true);
-    await ref.read(authControllerProvider).logout();
-    await ref.read(localDataRepositoryProvider).resetDevice();
+    final auth = context.read<AuthViewModel>();
+    final profile = context.read<ProfileViewModel>();
+    await auth.logout();
+    await profile.resetDevice();
     if (!mounted) return;
     context.go('/daftar');
   }

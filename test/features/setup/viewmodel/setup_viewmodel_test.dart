@@ -1,24 +1,19 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:upahku/data/providers.dart';
 import 'package:upahku/domain/models/fixed_cost.dart';
 import 'package:upahku/domain/models/pay_profile.dart';
 import 'package:upahku/features/setup/viewmodel/setup_viewmodel.dart';
 
 import '../../../support/fake_repositories.dart';
 
+SetupViewModel _viewModel(FakeSettingsRepository repository) {
+  return SetupViewModel(repository, () => DateTime(2026, 11, 25));
+}
+
 void main() {
   test('pratinjau setup mengikuti contoh proposal', () async {
     final repository = FakeSettingsRepository();
-    final container = ProviderContainer(
-      overrides: [
-        settingsRepositoryProvider.overrideWithValue(repository),
-        nowProvider.overrideWithValue(() => DateTime(2026, 11, 25)),
-      ],
-    );
-    addTearDown(container.dispose);
+    final notifier = _viewModel(repository);
 
-    final notifier = container.read(setupViewModelProvider.notifier);
     notifier.updateSalary(5357982);
     notifier.updatePayday(25);
     notifier.upsertFixedCost(
@@ -46,7 +41,7 @@ void main() {
       ),
     );
 
-    final state = container.read(setupViewModelProvider);
+    final state = notifier.state;
     expect(state.fixedCostsTotal, 2600000);
     expect(state.savingsAmount, 535798);
     expect(state.remainingBudget, 2222184);
@@ -68,34 +63,18 @@ void main() {
 
   test('setup menolak gaji kosong dan tanggal gajian tidak valid', () async {
     final repository = FakeSettingsRepository();
-    final container = ProviderContainer(
-      overrides: [
-        settingsRepositoryProvider.overrideWithValue(repository),
-        nowProvider.overrideWithValue(() => DateTime(2026, 11, 25)),
-      ],
-    );
-    addTearDown(container.dispose);
-
-    final notifier = container.read(setupViewModelProvider.notifier);
+    final notifier = _viewModel(repository);
     notifier.updatePayday(32);
 
-    expect(container.read(setupViewModelProvider).canSubmit, isFalse);
+    expect(notifier.state.canSubmit, isFalse);
     expect(await notifier.save(), isFalse);
     expect(repository.payProfile, isNull);
-    expect(container.read(setupViewModelProvider).showValidation, isTrue);
+    expect(notifier.state.showValidation, isTrue);
   });
 
   test('biaya tetap berlebih menghasilkan peringatan dan nol', () {
     final repository = FakeSettingsRepository();
-    final container = ProviderContainer(
-      overrides: [
-        settingsRepositoryProvider.overrideWithValue(repository),
-        nowProvider.overrideWithValue(() => DateTime(2026, 11, 25)),
-      ],
-    );
-    addTearDown(container.dispose);
-
-    final notifier = container.read(setupViewModelProvider.notifier);
+    final notifier = _viewModel(repository);
     notifier.updateSalary(1000000);
     notifier.updatePayday(25);
     notifier.upsertFixedCost(
@@ -107,7 +86,7 @@ void main() {
       ),
     );
 
-    final state = container.read(setupViewModelProvider);
+    final state = notifier.state;
     expect(state.dailyAmount, 0);
     expect(state.isOverCommitted, isTrue);
     expect(state.canSubmit, isTrue);
@@ -115,18 +94,10 @@ void main() {
 
   test('gaji terisi tanpa tanggal gajian tidak dianggap kelebihan biaya', () {
     final repository = FakeSettingsRepository();
-    final container = ProviderContainer(
-      overrides: [
-        settingsRepositoryProvider.overrideWithValue(repository),
-        nowProvider.overrideWithValue(() => DateTime(2026, 11, 25)),
-      ],
-    );
-    addTearDown(container.dispose);
-
-    final notifier = container.read(setupViewModelProvider.notifier);
+    final notifier = _viewModel(repository);
     notifier.updateSalary(1000000);
 
-    final state = container.read(setupViewModelProvider);
+    final state = notifier.state;
     expect(state.savingsAmount, 100000);
     expect(state.remainingBudget, 900000);
     expect(state.dailyAmount, 0);
@@ -137,20 +108,12 @@ void main() {
 
   test('tabungan 100 persen membuat Uang Aman Harian nol', () {
     final repository = FakeSettingsRepository();
-    final container = ProviderContainer(
-      overrides: [
-        settingsRepositoryProvider.overrideWithValue(repository),
-        nowProvider.overrideWithValue(() => DateTime(2026, 11, 25)),
-      ],
-    );
-    addTearDown(container.dispose);
-
-    final notifier = container.read(setupViewModelProvider.notifier);
+    final notifier = _viewModel(repository);
     notifier.updateSalary(5357982);
     notifier.updatePayday(25);
     notifier.updateSavingsPercent(100);
 
-    final state = container.read(setupViewModelProvider);
+    final state = notifier.state;
     expect(state.savingsAmount, 5357982);
     expect(state.remainingBudget, 0);
     expect(state.dailyAmount, 0);

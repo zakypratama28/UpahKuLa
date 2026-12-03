@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_sizes.dart';
@@ -8,106 +8,109 @@ import '../../../app/theme/app_text.dart';
 import '../../../core/format/rupiah.dart';
 import '../../../core/format/tanggal.dart';
 import '../../../core/widgets/adaptive_button.dart';
-import '../../../data/providers.dart';
 import '../../auth/viewmodel/auth_viewmodel.dart';
 import '../viewmodel/profile_viewmodel.dart';
 
-class ProfileView extends ConsumerWidget {
+class ProfileView extends StatelessWidget {
   const ProfileView({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final user = ref.watch(authControllerProvider).user;
-    final profile = ref.watch(payProfileProvider);
-    final cycle = ref.watch(currentCycleProvider);
-    final initial = user == null || user.name.isEmpty
-        ? 'U'
-        : user.name[0].toUpperCase();
+  Widget build(BuildContext context) {
+    return Consumer2<AuthViewModel, ProfileViewModel>(
+      builder: (context, auth, profileVM, _) {
+        final user = auth.user;
+        final profile = profileVM.payProfile;
+        final cycle = profileVM.currentCycle;
+        final initial = user == null || user.name.isEmpty
+            ? 'U'
+            : user.name[0].toUpperCase();
 
-    return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            AppSpacing.lg,
-            AppSpacing.lg,
-            AppSpacing.xxl,
-          ),
-          children: [
-            const Text('Akun', style: AppTextStyles.screenTitle),
-            const SizedBox(height: AppSpacing.md),
-            _UserCard(
-              initial: initial,
-              name: user?.name ?? 'Pengguna',
-              email: user?.email ?? '-',
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Container(
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(AppRadii.card),
-                border: Border.all(color: AppColors.border),
+        return Scaffold(
+          body: SafeArea(
+            bottom: false,
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.lg,
+                AppSpacing.lg,
+                AppSpacing.xxl,
               ),
-              child: Column(
-                children: [
-                  _InfoRow(
-                    label: 'Gaji bulanan',
-                    value: formatRupiah(profile?.salary ?? 0),
-                  ),
-                  _InfoRow(
-                    label: 'Gajian berikutnya',
-                    value: cycle == null
-                        ? '-'
-                        : formatTanggalSingkat(cycle.nextPayday),
-                    showDivider: true,
-                  ),
-                  _InfoRow(
-                    label: 'Tabungan',
-                    value: '${profile?.savingsPercent ?? 0}%',
-                    showDivider: true,
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            _MenuCard(
               children: [
-                _MenuRow(
-                  icon: Icons.payments_outlined,
-                  title: 'Ubah data gaji',
-                  onTap: () => context.push('/setup/1?ubah=1'),
+                const Text('Akun', style: AppTextStyles.screenTitle),
+                const SizedBox(height: AppSpacing.md),
+                _UserCard(
+                  initial: initial,
+                  name: user?.name ?? 'Pengguna',
+                  email: user?.email ?? '-',
                 ),
-                _MenuRow(
-                  icon: Icons.calendar_month_outlined,
-                  title: 'Kelola tagihan',
-                  onTap: () => context.go('/tagihan'),
+                const SizedBox(height: AppSpacing.md),
+                Container(
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(AppRadii.card),
+                    border: Border.all(color: AppColors.border),
+                  ),
+                  child: Column(
+                    children: [
+                      _InfoRow(
+                        label: 'Gaji bulanan',
+                        value: formatRupiah(profile?.salary ?? 0),
+                      ),
+                      _InfoRow(
+                        label: 'Gajian berikutnya',
+                        value: cycle == null
+                            ? '-'
+                            : formatTanggalSingkat(cycle.nextPayday),
+                        showDivider: true,
+                      ),
+                      _InfoRow(
+                        label: 'Tabungan',
+                        value: '${profile?.savingsPercent ?? 0}%',
+                        showDivider: true,
+                      ),
+                    ],
+                  ),
                 ),
-                _MenuRow(
-                  icon: Icons.settings_outlined,
-                  title: 'Pengaturan',
-                  onTap: () => context.push('/pengaturan'),
-                ),
-                _MenuRow(
-                  icon: Icons.gavel_outlined,
-                  title: 'Hak saat ditagih',
-                  onTap: () => context.push('/panduan'),
-                ),
-                _MenuRow(
-                  icon: Icons.logout_rounded,
-                  title: 'Keluar',
-                  danger: true,
-                  onTap: () => _confirmLogout(context, ref),
+                const SizedBox(height: AppSpacing.md),
+                _MenuCard(
+                  children: [
+                    _MenuRow(
+                      icon: Icons.payments_outlined,
+                      title: 'Ubah data gaji',
+                      onTap: () => context.push('/setup/1?ubah=1'),
+                    ),
+                    _MenuRow(
+                      icon: Icons.calendar_month_outlined,
+                      title: 'Kelola tagihan',
+                      onTap: () => context.go('/tagihan'),
+                    ),
+                    _MenuRow(
+                      icon: Icons.settings_outlined,
+                      title: 'Pengaturan',
+                      onTap: () => context.push('/pengaturan'),
+                    ),
+                    _MenuRow(
+                      icon: Icons.gavel_outlined,
+                      title: 'Hak saat ditagih',
+                      onTap: () => context.push('/panduan'),
+                    ),
+                    _MenuRow(
+                      icon: Icons.logout_rounded,
+                      title: 'Keluar',
+                      danger: true,
+                      onTap: () => _confirmLogout(context),
+                    ),
+                  ],
                 ),
               ],
             ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 
-  Future<void> _confirmLogout(BuildContext context, WidgetRef ref) async {
+  Future<void> _confirmLogout(BuildContext context) async {
     final confirmed = await showModalBottomSheet<bool>(
       context: context,
       showDragHandle: true,
@@ -152,8 +155,9 @@ class ProfileView extends ConsumerWidget {
         ),
       ),
     );
-    if (confirmed != true) return;
-    await ref.read(profileViewModelProvider.notifier).logout();
+    if (confirmed != true || !context.mounted) return;
+    final auth = context.read<AuthViewModel>();
+    await auth.logout();
     if (!context.mounted) return;
     context.go('/masuk');
   }

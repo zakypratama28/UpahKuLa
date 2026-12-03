@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_sizes.dart';
@@ -8,23 +8,23 @@ import '../../../app/theme/app_text.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/info_banner.dart';
 import '../../../core/widgets/primary_button.dart';
-import '../../../data/providers.dart';
+import '../../profile/viewmodel/profile_viewmodel.dart';
 import 'privacy_view.dart';
 
-class OnboardingView extends ConsumerStatefulWidget {
+class OnboardingView extends StatefulWidget {
   const OnboardingView({super.key, this.page = 1});
 
   final int page;
 
   @override
-  ConsumerState<OnboardingView> createState() => _OnboardingViewState();
+  State<OnboardingView> createState() => _OnboardingViewState();
 }
 
-class _OnboardingViewState extends ConsumerState<OnboardingView> {
+class _OnboardingViewState extends State<OnboardingView> {
   int get _page => widget.page.clamp(1, 3);
 
   Future<void> _finish() async {
-    await ref.read(settingsRepositoryProvider).setOnboardingDone(true);
+    await context.read<ProfileViewModel>().completeOnboarding();
     if (!mounted) return;
     context.go('/daftar');
   }

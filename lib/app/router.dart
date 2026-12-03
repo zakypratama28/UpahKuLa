@@ -33,10 +33,16 @@ import '../features/summary/view/summary_view.dart';
 import '../features/warning/view/warning_view.dart';
 import 'app_shell.dart';
 
-GoRouter createRouter(SettingsRepository settings, AuthController auth) {
+GoRouter createRouter(
+  SettingsRepository settings,
+  AuthController auth, {
+  Listenable? refresh,
+}) {
   return GoRouter(
     initialLocation: '/splash',
-    refreshListenable: auth,
+    refreshListenable: refresh == null
+        ? auth
+        : Listenable.merge([auth, refresh]),
     redirect: (context, state) {
       final location = state.matchedLocation;
       if (location == '/splash') return null;

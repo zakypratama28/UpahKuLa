@@ -2,25 +2,25 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_sizes.dart';
 import '../../../app/theme/app_text.dart';
 import '../../../core/params/app_params.dart';
 import '../../../core/widgets/app_logo.dart';
-import '../../../data/providers.dart';
-import '../../../features/auth/viewmodel/auth_viewmodel.dart';
+import '../../auth/viewmodel/auth_viewmodel.dart';
+import '../../profile/viewmodel/profile_viewmodel.dart';
 
-class SplashView extends ConsumerStatefulWidget {
+class SplashView extends StatefulWidget {
   const SplashView({super.key});
 
   @override
-  ConsumerState<SplashView> createState() => _SplashViewState();
+  State<SplashView> createState() => _SplashViewState();
 }
 
-class _SplashViewState extends ConsumerState<SplashView> {
+class _SplashViewState extends State<SplashView> {
   Timer? _timer;
 
   @override
@@ -37,17 +37,17 @@ class _SplashViewState extends ConsumerState<SplashView> {
 
   void _openNextScreen() {
     if (!mounted) return;
-    final repository = ref.read(settingsRepositoryProvider);
-    final user = ref.read(authControllerProvider).user;
+    final profile = context.read<ProfileViewModel>();
+    final user = context.read<AuthViewModel>().user;
     if (user == null) {
       context.go('/cover');
       return;
     }
-    if (!repository.onboardingDone) {
+    if (!profile.onboardingDone) {
       context.go('/onboarding/1');
       return;
     }
-    if (!repository.setupComplete) {
+    if (!profile.setupComplete) {
       context.go('/setup/1');
       return;
     }

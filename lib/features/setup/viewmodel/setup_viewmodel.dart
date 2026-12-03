@@ -1,7 +1,7 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/foundation.dart';
 
 import '../../../core/params/app_params.dart';
-import '../../../data/providers.dart';
+import '../../../data/repositories/settings_repository.dart';
 import '../../../domain/builders/user_profile_builder.dart';
 import '../../../domain/calculators/budget_plan.dart';
 import '../../../domain/calculators/safe_daily_amount.dart';
@@ -97,15 +97,16 @@ class SetupState {
   }
 }
 
-final setupViewModelProvider = NotifierProvider<SetupViewModel, SetupState>(
-  SetupViewModel.new,
-);
-
-class SetupViewModel extends Notifier<SetupState> {
-  @override
-  SetupState build() {
-    return _recalculate(const SetupState());
+class SetupViewModel extends ChangeNotifier {
+  SetupViewModel(this._settings, this._now) {
+    _state = _recalculate(const SetupState());
   }
+
+  final SettingsRepository _settings;
+  final DateTime Function() _now;
+  late SetupState _state;
+
+  SetupState get state => _state;
 
   SetupState _recalculate(SetupState next) {
     if (!next.isSalaryValid) {
@@ -136,7 +137,7 @@ class SetupViewModel extends Notifier<SetupState> {
       payday: next.payday,
       pattern: next.pattern,
       secondPayday: next.secondPayday,
-      today: ref.read(nowProvider)(),
+      today: _now(),
     );
     return next.copyWith(
       dailyAmount: safe.dailyLimit,
@@ -146,53 +147,74 @@ class SetupViewModel extends Notifier<SetupState> {
     );
   }
 
+  void _set(SetupState next) {
+    _state = _recalculate(next);
+    notifyListeners();
+  }
+
+  void loadFromProfile(PayProfile profile, List<FixedCost> costs) {
+    _set(
+      _state.copyWith(
+        salary: profile.salary,
+        payday: profile.payday,
+        secondPayday: profile.secondPayday,
+        pattern: profile.pattern,
+        savingsPercent: profile.savingsPercent,
+        fixedCosts: List.unmodifiable(costs),
+        clearSaveError: true,
+      ),
+    );
+  }
+
   void updateSalary(int value) {
-    state = _recalculate(state.copyWith(salary: value, clearSaveError: true));
+    _set(_state.copyWith(salary: value, clearSaveError: true));
   }
 
   void updatePayday(int value) {
-    state = _recalculate(state.copyWith(payday: value, clearSaveError: true));
+    _set(_state.copyWith(payday: value, clearSaveError: true));
   }
 
   void updateSecondPayday(int value) {
-    state = _recalculate(
-      state.copyWith(secondPayday: value, clearSaveError: true),
-    );
+    _set(_state.copyWith(secondPayday: value, clearSaveError: true));
   }
 
   void updatePattern(PayPattern value) {
     final payday = switch (value) {
-      PayPattern.weekly => state.payday.clamp(1, 7),
-      _ => state.payday <= 31 ? state.payday : 30,
+      PayPattern.weekly => _state.payday.clamp(1, 7),
+      _ => _state.payday <= 31 ? _state.payday : 30,
     };
-    state = _recalculate(
-      state.copyWith(pattern: value, payday: payday, clearSaveError: true),
-    );
+    _set(_state.copyWith(pattern: value, payday: payday, clearSaveError: true));
   }
 
   void upsertFixedCost({int? index, required FixedCost cost}) {
-    final next = List<FixedCost>.of(state.fixedCosts);
+    final next = List<FixedCost>.of(_state.fixedCosts);
     if (index == null || index < 0 || index >= next.length) {
       next.add(cost);
     } else {
       next[index] = cost;
     }
-    state = _recalculate(
-      state.copyWith(fixedCosts: List.unmodifiable(next), clearSaveError: true),
+    _set(
+      _state.copyWith(
+        fixedCosts: List.unmodifiable(next),
+        clearSaveError: true,
+      ),
     );
   }
 
   void removeFixedCost(int index) {
-    if (index < 0 || index >= state.fixedCosts.length) return;
-    final next = List<FixedCost>.of(state.fixedCosts)..removeAt(index);
-    state = _recalculate(
-      state.copyWith(fixedCosts: List.unmodifiable(next), clearSaveError: true),
+    if (index < 0 || index >= _state.fixedCosts.length) return;
+    final next = List<FixedCost>.of(_state.fixedCosts)..removeAt(index);
+    _set(
+      _state.copyWith(
+        fixedCosts: List.unmodifiable(next),
+        clearSaveError: true,
+      ),
     );
   }
 
   void replaceFixedCosts(List<FixedCost> costs) {
-    state = _recalculate(
-      state.copyWith(
+    _set(
+      _state.copyWith(
         fixedCosts: List.unmodifiable(costs),
         clearSaveError: true,
       ),
@@ -200,43 +222,38 @@ class SetupViewModel extends Notifier<SetupState> {
   }
 
   void updateSavingsPercent(int value) {
-    state = _recalculate(
-      state.copyWith(savingsPercent: value, clearSaveError: true),
-    );
+    _set(_state.copyWith(savingsPercent: value, clearSaveError: true));
   }
 
   Future<bool> save() async {
-    if (!state.canSubmit) {
-      state = state.copyWith(showValidation: true);
+    if (!_state.canSubmit) {
+      _set(_state.copyWith(showValidation: true));
       return false;
     }
-    state = state.copyWith(isSaving: true, clearSaveError: true);
+    _set(_state.copyWith(isSaving: true, clearSaveError: true));
     try {
-      final repository = ref.read(settingsRepositoryProvider);
-      await repository.savePayProfile(
-        UserProfileBuilder(salary: state.salary)
-            .payday(state.payday)
-            .pattern(state.pattern)
-            .secondPayday(state.secondPayday)
-            .savingsPercent(state.savingsPercent)
+      await _settings.savePayProfile(
+        UserProfileBuilder(salary: _state.salary)
+            .payday(_state.payday)
+            .pattern(_state.pattern)
+            .secondPayday(_state.secondPayday)
+            .savingsPercent(_state.savingsPercent)
             .build(),
       );
-      await repository.saveFixedCosts(
-        state.fixedCosts
+      await _settings.saveFixedCosts(
+        _state.fixedCosts
             .where((cost) => cost.amount > 0)
             .toList(growable: false),
       );
-
-      ref.invalidate(payProfileProvider);
-      ref.invalidate(currentCycleProvider);
-      ref.invalidate(fixedCostsProvider);
-      ref.invalidate(cycleExpensesProvider);
-      state = state.copyWith(isSaving: false);
+      _state = _state.copyWith(isSaving: false);
+      notifyListeners();
       return true;
     } on Object {
-      state = state.copyWith(
-        isSaving: false,
-        saveError: 'Data belum tersimpan. Coba lagi.',
+      _set(
+        _state.copyWith(
+          isSaving: false,
+          saveError: 'Data belum tersimpan. Coba lagi.',
+        ),
       );
       return false;
     }

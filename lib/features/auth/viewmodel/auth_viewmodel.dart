@@ -1,15 +1,15 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 
 import '../../../core/session/session_manager.dart';
 import '../../../data/providers.dart';
+import '../../../data/repositories/auth_repository.dart';
 import '../../../domain/models/user.dart';
 
-class AuthController extends ChangeNotifier {
-  AuthController(this._ref);
+class AuthViewModel extends ChangeNotifier {
+  AuthViewModel(this._repository);
 
-  final Ref _ref;
+  final AuthRepository _repository;
   final SessionManager _session = SessionManager.instance;
 
   User? get user => _session.currentUser;
@@ -23,7 +23,7 @@ class AuthController extends ChangeNotifier {
   Future<void> loadCurrentUser() async {
     _loading = true;
     notifyListeners();
-    final user = await _ref.read(authRepositoryProvider).currentUser();
+    final user = await _repository.currentUser();
     if (user != null) {
       _session.signIn(user);
     } else {
@@ -43,9 +43,11 @@ class AuthController extends ChangeNotifier {
     notifyListeners();
     try {
       _session.signIn(
-        await _ref
-            .read(authRepositoryProvider)
-            .register(name: name, email: email, password: password),
+        await _repository.register(
+          name: name,
+          email: email,
+          password: password,
+        ),
       );
       _loading = false;
       notifyListeners();
@@ -64,9 +66,7 @@ class AuthController extends ChangeNotifier {
     notifyListeners();
     try {
       _session.signIn(
-        await _ref
-            .read(authRepositoryProvider)
-            .login(email: email, password: password),
+        await _repository.login(email: email, password: password),
       );
       _loading = false;
       notifyListeners();
@@ -88,9 +88,7 @@ class AuthController extends ChangeNotifier {
     notifyListeners();
     try {
       _session.signIn(
-        await _ref
-            .read(authRepositoryProvider)
-            .resetPassword(email: email, newPassword: newPassword),
+        await _repository.resetPassword(email: email, newPassword: newPassword),
       );
       _loading = false;
       notifyListeners();
@@ -104,7 +102,7 @@ class AuthController extends ChangeNotifier {
   }
 
   Future<void> logout() async {
-    await _ref.read(authRepositoryProvider).logout();
+    await _repository.logout();
     _session.signOut();
     notifyListeners();
   }
@@ -115,6 +113,9 @@ class AuthController extends ChangeNotifier {
   }
 }
 
-final authControllerProvider = ChangeNotifierProvider<AuthController>(
-  (ref) => AuthController(ref),
+/// Alias sementara agar kode Riverpod yang belum dimigrasi tetap compile.
+typedef AuthController = AuthViewModel;
+
+final authControllerProvider = ChangeNotifierProvider<AuthViewModel>(
+  (ref) => AuthViewModel(ref.watch(authRepositoryProvider)),
 );

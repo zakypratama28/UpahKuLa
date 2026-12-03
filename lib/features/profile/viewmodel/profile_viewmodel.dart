@@ -1,48 +1,78 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/foundation.dart';
 
-import '../../../data/providers.dart';
-import '../../auth/viewmodel/auth_viewmodel.dart';
+import '../../../data/repositories/local_data_repository.dart';
+import '../../../data/repositories/settings_repository.dart';
+import '../../../domain/calculators/pay_cycle.dart';
+import '../../../domain/models/fixed_cost.dart';
+import '../../../domain/models/pay_profile.dart';
 
-class ProfileState {
-  const ProfileState({this.isClearing = false, this.error});
+/// ViewModel untuk profil gaji, biaya tetap, dan status sesi.
+/// Tidak mengimpor widget agar bisa diuji tanpa Flutter UI.
+class ProfileViewModel extends ChangeNotifier {
+  ProfileViewModel(this._settings, this._localData, this._now);
 
-  final bool isClearing;
-  final String? error;
+  final SettingsRepository _settings;
+  final LocalDataRepository _localData;
+  final DateTime Function() _now;
 
-  ProfileState copyWith({bool? isClearing, String? error}) {
-    return ProfileState(
-      isClearing: isClearing ?? this.isClearing,
-      error: error,
+  List<FixedCost> _fixedCosts = const [];
+  bool _isClearing = false;
+  String? _error;
+
+  bool get onboardingDone => _settings.onboardingDone;
+  bool get setupComplete => _settings.setupComplete;
+  bool get notificationPermissionAsked => _settings.notificationPermissionAsked;
+  PayProfile? get payProfile => _settings.payProfile;
+  List<FixedCost> get fixedCosts => List.unmodifiable(_fixedCosts);
+  bool get isClearing => _isClearing;
+  String? get error => _error;
+
+  PayCycle? get currentCycle {
+    final profile = payProfile;
+    if (profile == null) return null;
+    return PayCycle.forPattern(
+      pattern: profile.pattern,
+      today: _now(),
+      payday: profile.payday,
+      secondPayday: profile.secondPayday,
     );
   }
-}
 
-final profileViewModelProvider =
-    NotifierProvider<ProfileViewModel, ProfileState>(ProfileViewModel.new);
+  Future<void> reload() async {
+    try {
+      _fixedCosts = await _settings.watchFixedCosts().first;
+    } on Object {
+      _fixedCosts = const [];
+    }
+    notifyListeners();
+  }
 
-class ProfileViewModel extends Notifier<ProfileState> {
-  @override
-  ProfileState build() => const ProfileState();
+  Future<void> completeOnboarding() async {
+    await _settings.setOnboardingDone(true);
+    notifyListeners();
+  }
 
   Future<bool> clearFinancialData() async {
-    state = const ProfileState(isClearing: true);
+    _isClearing = true;
+    _error = null;
+    notifyListeners();
     try {
-      await ref.read(localDataRepositoryProvider).clearFinancialData();
-      ref.invalidate(payProfileProvider);
-      ref.invalidate(currentCycleProvider);
-      ref.invalidate(fixedCostsProvider);
-      ref.invalidate(cycleExpensesProvider);
-      ref.invalidate(allExpensesProvider);
-      ref.invalidate(billsProvider);
-      state = const ProfileState();
+      await _localData.clearFinancialData();
+      _fixedCosts = const [];
+      _isClearing = false;
+      notifyListeners();
       return true;
     } on Object {
-      state = const ProfileState(error: 'Data belum bisa dihapus. Coba lagi.');
+      _error = 'Data belum bisa dihapus. Coba lagi.';
+      _isClearing = false;
+      notifyListeners();
       return false;
     }
   }
 
-  Future<void> logout() async {
-    await ref.read(authControllerProvider).logout();
+  Future<void> resetDevice() async {
+    await _localData.resetDevice();
+    _fixedCosts = const [];
+    notifyListeners();
   }
 }
