@@ -1,8 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_sizes.dart';
@@ -13,21 +13,27 @@ import '../../../core/widgets/app_layout.dart';
 import '../../../domain/calculators/seven_day_spending.dart';
 import '../../home/viewmodel/home_viewmodel.dart';
 
-class WarningView extends ConsumerWidget {
+class WarningView extends StatelessWidget {
   const WarningView({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final home = ref.watch(homeViewModelProvider);
-
-    return Scaffold(
-      body: SafeArea(
-        child: home.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (error, stackTrace) =>
-              const Center(child: Text('Peringatan belum bisa dihitung.')),
-          data: (state) {
-            return ListView(
+  Widget build(BuildContext context) {
+    return Consumer<HomeViewModel>(
+      builder: (context, home, _) {
+        if (home.isLoading) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+        final state = home.state;
+        if (state == null) {
+          return const Scaffold(
+            body: Center(child: Text('Peringatan belum bisa dihitung.')),
+          );
+        }
+        return Scaffold(
+          body: SafeArea(
+            child: ListView(
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.lg,
                 AppSpacing.sm,
@@ -96,10 +102,10 @@ class WarningView extends ConsumerWidget {
                   ],
                 ),
               ],
-            );
-          },
-        ),
-      ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

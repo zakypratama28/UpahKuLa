@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_sizes.dart';
@@ -9,7 +10,6 @@ import '../../../core/format/rupiah.dart';
 import '../../../core/format/tanggal.dart';
 import '../../../core/widgets/category_mark.dart';
 import '../../../core/widgets/primary_button.dart';
-import '../../../data/providers.dart';
 import '../../../domain/calculators/runout_forecast.dart';
 import '../../../domain/models/expense.dart';
 import '../../auth/viewmodel/auth_viewmodel.dart';
@@ -40,85 +40,81 @@ class _HomeViewState extends ConsumerState<HomeView>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      ref.invalidate(currentCycleProvider);
-      ref.invalidate(homeViewModelProvider);
+      context.read<HomeViewModel>().refresh();
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final home = ref.watch(homeViewModelProvider);
-    final user = ref.watch(authControllerProvider).user;
     final notifications = ref.watch(notificationSettingsProvider);
-    final now = ref.watch(nowProvider)();
-    final name = user?.name.split(' ').first ?? 'Kamu';
-
-    return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: home.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (error, stackTrace) => _HomeError(
-            onRetry: () {
-              ref.invalidate(currentCycleProvider);
-              ref.invalidate(homeViewModelProvider);
-            },
-          ),
-          data: (state) => ListView(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.lg,
-              AppSpacing.lg,
-              AppSpacing.lg,
-              AppSpacing.xxl,
-            ),
-            children: [
-              _Header(
-                name: name,
-                date: now,
-                unreadCount: notifications.unreadCount,
-                onNotifications: () => context.push('/notifikasi'),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              _HeroCard(state: state),
-              if (state.forecast.atRisk &&
-                  notifications.warningEnabled &&
-                  state.forecast.estimatedRunout != null) ...[
-                const SizedBox(height: AppSpacing.sm),
-                _WarningCard(
-                  forecast: state.forecast,
-                  onTap: () => context.push('/peringatan'),
-                ),
-              ],
-              const SizedBox(height: AppSpacing.sm),
-              _QuickActions(
-                onAdd: () => context.push('/catat'),
-                onLegality: () => context.push('/legalitas'),
-                onCalculator: () => context.push('/kalkulator'),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Catatan hari ini',
-                      style: AppTextStyles.sectionTitle,
+    return Consumer2<HomeViewModel, AuthViewModel>(
+      builder: (context, home, auth, _) {
+        final name = auth.user?.name.split(' ').first ?? 'Kamu';
+        final now = home.currentDate;
+        final state = home.state;
+        return Scaffold(
+          body: SafeArea(
+            bottom: false,
+            child: home.isLoading
+                ? const Center(child: CircularProgressIndicator())
+                : state == null
+                ? _HomeError(onRetry: home.refresh)
+                : ListView(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.lg,
+                      AppSpacing.lg,
+                      AppSpacing.lg,
+                      AppSpacing.xxl,
                     ),
+                    children: [
+                      _Header(
+                        name: name,
+                        date: now,
+                        unreadCount: notifications.unreadCount,
+                        onNotifications: () => context.push('/notifikasi'),
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      _HeroCard(state: state),
+                      if (state.forecast.atRisk &&
+                          notifications.warningEnabled &&
+                          state.forecast.estimatedRunout != null) ...[
+                        const SizedBox(height: AppSpacing.sm),
+                        _WarningCard(
+                          forecast: state.forecast,
+                          onTap: () => context.push('/peringatan'),
+                        ),
+                      ],
+                      const SizedBox(height: AppSpacing.sm),
+                      _QuickActions(
+                        onAdd: () => context.push('/catat'),
+                        onLegality: () => context.push('/legalitas'),
+                        onCalculator: () => context.push('/kalkulator'),
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'Catatan hari ini',
+                              style: AppTextStyles.sectionTitle,
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () => context.go('/riwayat'),
+                            child: const Text('Lihat semua'),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.xxs),
+                      if (state.todayExpenses.isEmpty)
+                        _EmptyToday(onAdd: () => context.push('/catat'))
+                      else
+                        _TodayCard(expenses: state.todayExpenses),
+                    ],
                   ),
-                  TextButton(
-                    onPressed: () => context.go('/riwayat'),
-                    child: const Text('Lihat semua'),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.xxs),
-              if (state.todayExpenses.isEmpty)
-                _EmptyToday(onAdd: () => context.push('/catat'))
-              else
-                _TodayCard(expenses: state.todayExpenses),
-            ],
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }

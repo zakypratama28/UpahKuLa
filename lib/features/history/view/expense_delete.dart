@@ -1,26 +1,20 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_sizes.dart';
 import '../../../app/theme/app_text.dart';
 import '../../../core/format/rupiah.dart';
-import '../../../data/providers.dart';
-import '../../home/viewmodel/home_viewmodel.dart';
 import '../../../domain/models/expense.dart';
+import '../../expense/viewmodel/expense_viewmodel.dart';
 
 /// Hapus catatan lalu tampilkan tombol "Batalkan" selama 5 detik.
 Future<void> deleteExpenseWithUndo(
   BuildContext context,
-  WidgetRef ref,
+  ExpenseViewModel viewModel,
   Expense expense,
 ) async {
-  final id = expense.id;
-  if (id == null) return;
-  await ref.read(expenseRepositoryProvider).deleteExpense(id);
-  ref.invalidate(allExpensesProvider);
-  ref.invalidate(homeViewModelProvider);
-  if (!context.mounted) return;
+  final deleted = await viewModel.delete(expense);
+  if (!deleted || !context.mounted) return;
   final messenger = ScaffoldMessenger.of(context);
   messenger.hideCurrentSnackBar();
   messenger.showSnackBar(
@@ -29,21 +23,7 @@ Future<void> deleteExpenseWithUndo(
       duration: const Duration(seconds: 5),
       action: SnackBarAction(
         label: 'Batalkan',
-        onPressed: () async {
-          await ref
-              .read(expenseRepositoryProvider)
-              .addExpense(
-                Expense(
-                  date: expense.date,
-                  amount: expense.amount,
-                  category: expense.category,
-                  note: expense.note,
-                  createdAt: expense.createdAt,
-                ),
-              );
-          ref.invalidate(allExpensesProvider);
-          ref.invalidate(homeViewModelProvider);
-        },
+        onPressed: () => viewModel.undoDelete(),
       ),
     ),
   );

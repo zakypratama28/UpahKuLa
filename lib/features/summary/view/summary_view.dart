@@ -1,7 +1,7 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_sizes.dart';
@@ -11,74 +11,73 @@ import '../../../core/format/rupiah.dart';
 import '../../../core/format/tanggal.dart';
 import '../../../core/widgets/app_layout.dart';
 import '../../../core/widgets/category_mark.dart';
-import '../../../data/providers.dart';
 import '../../../domain/calculators/expense_period.dart';
 import '../../../domain/calculators/expense_summary.dart';
 import '../../../domain/models/expense.dart';
+import '../../expense/viewmodel/expense_viewmodel.dart';
 import '../../home/viewmodel/home_viewmodel.dart';
 
-class SummaryView extends ConsumerStatefulWidget {
+class SummaryView extends StatefulWidget {
   const SummaryView({super.key});
 
   @override
-  ConsumerState<SummaryView> createState() => _SummaryViewState();
+  State<SummaryView> createState() => _SummaryViewState();
 }
 
-class _SummaryViewState extends ConsumerState<SummaryView> {
+class _SummaryViewState extends State<SummaryView> {
   static const _tabs = ['Minggu ini', 'Siklus ini', 'Bulan lalu'];
   int _tab = 0;
 
   @override
   Widget build(BuildContext context) {
-    final expenses = ref.watch(allExpensesProvider);
-    final now = ref.watch(nowProvider)();
-    final cycle = ref.watch(currentCycleProvider);
-    final dailyLimit =
-        ref.watch(homeViewModelProvider).value?.plan.dailyLimit ?? 0;
+    return Consumer2<ExpenseViewModel, HomeViewModel>(
+      builder: (context, expenses, home, _) {
+        final now = expenses.today;
+        final cycle = home.state?.cycle;
+        final dailyLimit = home.state?.plan.dailyLimit ?? 0;
+        final range = _range(now, cycle?.start);
+        final filtered = _filter(expenses.allItems, range);
+        final total = totalExpenseAmount(filtered);
+        final average = averageSpendPerDay(
+          total: total,
+          start: range.start,
+          today: _lastDay(range, now),
+        );
+        final chartEnd = _lastDay(range, now);
+        final chart = dailySpending(filtered, chartEnd, 7);
 
-    return Scaffold(
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            AppSpacing.sm,
-            AppSpacing.lg,
-            AppSpacing.xxl,
-          ),
-          children: [
-            AppPageHeader(
-              title: 'Ringkasan pengeluaran',
-              onBack: () => context.pop(),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            AppSegmentedTabs(
-              labels: _tabs,
-              selectedIndex: _tab,
-              onSelected: (index) => setState(() => _tab = index),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            ...expenses.when(
-              loading: () => [
-                const Padding(
-                  padding: EdgeInsets.all(AppSpacing.lg),
-                  child: Center(child: CircularProgressIndicator()),
+        return Scaffold(
+          body: SafeArea(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.sm,
+                AppSpacing.lg,
+                AppSpacing.xxl,
+              ),
+              children: [
+                AppPageHeader(
+                  title: 'Ringkasan pengeluaran',
+                  onBack: () => context.pop(),
                 ),
-              ],
-              error: (error, stackTrace) => [
-                Text('Ringkasan belum bisa dimuat.', style: AppTextStyles.body),
-              ],
-              data: (items) {
-                final range = _range(now, cycle?.start);
-                final filtered = _filter(items, range);
-                final total = totalExpenseAmount(filtered);
-                final average = averageSpendPerDay(
-                  total: total,
-                  start: range.start,
-                  today: _lastDay(range, now),
-                );
-                final chartEnd = _lastDay(range, now);
-                final chart = dailySpending(filtered, chartEnd, 7);
-                return [
+                const SizedBox(height: AppSpacing.sm),
+                AppSegmentedTabs(
+                  labels: _tabs,
+                  selectedIndex: _tab,
+                  onSelected: (index) => setState(() => _tab = index),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                if (expenses.isLoading)
+                  const Padding(
+                    padding: EdgeInsets.all(AppSpacing.lg),
+                    child: Center(child: CircularProgressIndicator()),
+                  )
+                else if (expenses.error != null)
+                  Text(
+                    'Ringkasan belum bisa dimuat.',
+                    style: AppTextStyles.body,
+                  )
+                else ...[
                   _TotalCard(
                     total: total,
                     average: average,
@@ -104,12 +103,12 @@ class _SummaryViewState extends ConsumerState<SummaryView> {
                       child: const Text('Lihat peringatan dini'),
                     ),
                   ),
-                ];
-              },
+                ],
+              ],
             ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 

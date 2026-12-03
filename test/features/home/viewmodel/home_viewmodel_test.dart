@@ -1,12 +1,20 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:upahku/data/providers.dart';
+import 'package:upahku/data/repositories/local_data_repository.dart';
 import 'package:upahku/domain/models/expense.dart';
 import 'package:upahku/domain/models/fixed_cost.dart';
 import 'package:upahku/domain/models/pay_profile.dart';
 import 'package:upahku/features/home/viewmodel/home_viewmodel.dart';
+import 'package:upahku/features/profile/viewmodel/profile_viewmodel.dart';
 
 import '../../../support/fake_repositories.dart';
+
+class _FakeLocalData implements LocalDataRepository {
+  @override
+  Future<void> clearFinancialData() async {}
+
+  @override
+  Future<void> resetDevice() async {}
+}
 
 void main() {
   test('beranda menghitung sisa uang aman dari pengeluaran hari ini', () async {
@@ -51,22 +59,13 @@ void main() {
         ),
       ],
     );
-    final container = ProviderContainer(
-      overrides: [
-        settingsRepositoryProvider.overrideWithValue(settings),
-        expenseRepositoryProvider.overrideWithValue(expenses),
-        nowProvider.overrideWithValue(() => today),
-      ],
-    );
-    addTearDown(container.dispose);
+    final profile = ProfileViewModel(settings, _FakeLocalData(), () => today);
+    await profile.reload();
+    final viewModel = HomeViewModel(profile, expenses, () => today);
+    addTearDown(viewModel.dispose);
 
-    final subscription = container.listen(
-      homeViewModelProvider,
-      (_, _) {},
-      fireImmediately: true,
-    );
-    addTearDown(subscription.close);
-    final state = await container.read(homeViewModelProvider.future);
+    await Future<void>.delayed(Duration.zero);
+    final state = viewModel.state!;
 
     expect(state.fixedCostsTotal, 2600000);
     expect(state.plan.dailyLimit, 74073);

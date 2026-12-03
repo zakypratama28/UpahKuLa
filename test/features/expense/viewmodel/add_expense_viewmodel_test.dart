@@ -1,6 +1,4 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:upahku/data/providers.dart';
 import 'package:upahku/features/expense/viewmodel/add_expense_viewmodel.dart';
 
 import '../../../support/fake_repositories.dart';
@@ -8,21 +6,17 @@ import '../../../support/fake_repositories.dart';
 void main() {
   test('menyimpan pengeluaran dengan tiga isian utama', () async {
     final repository = FakeExpenseRepository();
-    final container = ProviderContainer(
-      overrides: [
-        expenseRepositoryProvider.overrideWithValue(repository),
-        nowProvider.overrideWithValue(() => DateTime(2026, 11, 23, 12, 30)),
-      ],
+    final viewModel = AddExpenseViewModel(
+      repository,
+      () => DateTime(2026, 11, 23, 12, 30),
     );
-    addTearDown(container.dispose);
 
-    final notifier = container.read(addExpenseViewModelProvider.notifier);
-    notifier.updateAmount(18000);
-    notifier.selectCategory('Makan');
-    notifier.updateNote('Makan siang di kantin');
+    viewModel.updateAmount(18000);
+    viewModel.selectCategory('Makan');
+    viewModel.updateNote('Makan siang di kantin');
 
-    expect(container.read(addExpenseViewModelProvider).isValid, isTrue);
-    expect(await notifier.save(), isTrue);
+    expect(viewModel.state.isValid, isTrue);
+    expect(await viewModel.save(), isTrue);
 
     expect(repository.expenses, hasLength(1));
     final expense = repository.expenses.single;
@@ -35,32 +29,24 @@ void main() {
 
   test('menyimpan pengeluaran pada tanggal yang dipilih', () async {
     final repository = FakeExpenseRepository();
-    final container = ProviderContainer(
-      overrides: [
-        expenseRepositoryProvider.overrideWithValue(repository),
-        nowProvider.overrideWithValue(() => DateTime(2026, 11, 23, 12, 30)),
-      ],
+    final viewModel = AddExpenseViewModel(
+      repository,
+      () => DateTime(2026, 11, 23, 12, 30),
     );
-    addTearDown(container.dispose);
 
-    final notifier = container.read(addExpenseViewModelProvider.notifier);
-    notifier.updateAmount(25000);
-    notifier.selectCategory('Transport');
-    notifier.updateDate(DateTime(2026, 11, 21));
+    viewModel.updateAmount(25000);
+    viewModel.selectCategory('Transport');
+    viewModel.updateDate(DateTime(2026, 11, 21));
 
-    expect(await notifier.save(), isTrue);
+    expect(await viewModel.save(), isTrue);
     expect(repository.expenses.single.date, DateTime(2026, 11, 21));
   });
 
   test('tidak menyimpan tanpa nominal atau kategori', () async {
     final repository = FakeExpenseRepository();
-    final container = ProviderContainer(
-      overrides: [expenseRepositoryProvider.overrideWithValue(repository)],
-    );
-    addTearDown(container.dispose);
+    final viewModel = AddExpenseViewModel(repository, DateTime.now);
 
-    final notifier = container.read(addExpenseViewModelProvider.notifier);
-    expect(await notifier.save(), isFalse);
+    expect(await viewModel.save(), isFalse);
     expect(repository.expenses, isEmpty);
   });
 }

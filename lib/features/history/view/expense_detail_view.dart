@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_sizes.dart';
@@ -11,51 +11,56 @@ import '../../../core/widgets/app_layout.dart';
 import '../../../core/widgets/category_mark.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/secondary_button.dart';
-import '../../../data/providers.dart';
 import '../../../domain/models/expense.dart';
+import '../../expense/viewmodel/expense_viewmodel.dart';
 import '../../home/viewmodel/home_viewmodel.dart';
 import 'expense_delete.dart';
 
-class ExpenseDetailView extends ConsumerWidget {
+class ExpenseDetailView extends StatelessWidget {
   const ExpenseDetailView({super.key, required this.id});
 
   final int id;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final expense = ref.watch(expenseByIdProvider(id));
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: expense.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (error, stackTrace) =>
-              const Center(child: Text('Catatan belum bisa dimuat.')),
-          data: (item) {
-            if (item == null) {
-              return Center(
+  Widget build(BuildContext context) {
+    return Consumer2<ExpenseViewModel, HomeViewModel>(
+      builder: (context, expenses, home, _) {
+        if (expenses.isLoading) {
+          return const Scaffold(
+            backgroundColor: AppColors.background,
+            body: SafeArea(child: Center(child: CircularProgressIndicator())),
+          );
+        }
+        final item = expenses.findById(id);
+        if (item == null) {
+          return Scaffold(
+            backgroundColor: AppColors.background,
+            body: SafeArea(
+              child: Center(
                 child: Text(
                   'Catatan tidak ditemukan.',
                   style: AppTextStyles.body,
                 ),
-              );
-            }
-            return _Body(expense: item);
-          },
-        ),
-      ),
+              ),
+            ),
+          );
+        }
+        return _Body(expense: item, expenses: expenses, home: home.state);
+      },
     );
   }
 }
 
-class _Body extends ConsumerWidget {
-  const _Body({required this.expense});
+class _Body extends StatelessWidget {
+  const _Body({required this.expense, required this.expenses, this.home});
 
   final Expense expense;
+  final ExpenseViewModel expenses;
+  final HomeState? home;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final remaining = ref.watch(homeViewModelProvider).value?.plan;
+  Widget build(BuildContext context) {
+    final remaining = home?.plan;
     final title = (expense.note == null || expense.note!.trim().isEmpty)
         ? expense.category
         : expense.note!;
@@ -160,10 +165,7 @@ class _Body extends ConsumerWidget {
         const SizedBox(height: AppSpacing.lg),
         PrimaryButton(
           label: 'Ubah catatan',
-          onPressed: () async {
-            await context.push('/riwayat/edit/${expense.id}');
-            ref.invalidate(expenseByIdProvider(expense.id!));
-          },
+          onPressed: () => context.push('/riwayat/edit/${expense.id}'),
         ),
         const SizedBox(height: AppSpacing.xs),
         SecondaryButton(
@@ -171,7 +173,7 @@ class _Body extends ConsumerWidget {
           onPressed: () async {
             final confirmed = await confirmDeleteExpense(context, expense);
             if (!confirmed || !context.mounted) return;
-            await deleteExpenseWithUndo(context, ref, expense);
+            await deleteExpenseWithUndo(context, expenses, expense);
             if (context.mounted) context.pop();
           },
         ),

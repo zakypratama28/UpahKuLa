@@ -10,6 +10,9 @@ import '../data/repositories/expense_repository.dart';
 import '../data/repositories/local_data_repository.dart';
 import '../data/repositories/settings_repository.dart';
 import '../features/auth/viewmodel/auth_viewmodel.dart';
+import '../features/expense/viewmodel/add_expense_viewmodel.dart';
+import '../features/expense/viewmodel/expense_viewmodel.dart';
+import '../features/home/viewmodel/home_viewmodel.dart';
 import '../features/profile/viewmodel/profile_viewmodel.dart';
 import '../features/setup/viewmodel/setup_viewmodel.dart';
 
@@ -41,6 +44,21 @@ List<SingleChildWidget> buildAppProviders({
     ChangeNotifierProvider<ProfileViewModel>.value(value: profile),
     ChangeNotifierProvider<SetupViewModel>(
       create: (_) => SetupViewModel(settings, now),
+    ),
+    ChangeNotifierProvider<ExpenseViewModel>(
+      create: (context) =>
+          ExpenseViewModel(context.read<ExpenseRepository>(), now),
+    ),
+    ChangeNotifierProvider<AddExpenseViewModel>(
+      create: (context) =>
+          AddExpenseViewModel(context.read<ExpenseRepository>(), now),
+    ),
+    ChangeNotifierProvider<HomeViewModel>(
+      create: (context) => HomeViewModel(
+        context.read<ProfileViewModel>(),
+        context.read<ExpenseRepository>(),
+        now,
+      ),
     ),
   ];
 }

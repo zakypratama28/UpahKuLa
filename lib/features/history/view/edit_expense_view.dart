@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_sizes.dart';
@@ -11,20 +11,19 @@ import '../../../core/format/tanggal.dart';
 import '../../../core/params/expense_categories.dart';
 import '../../../core/widgets/labeled_field.dart';
 import '../../../core/widgets/primary_button.dart';
-import '../../../data/providers.dart';
 import '../../../domain/models/expense.dart';
-import '../../home/viewmodel/home_viewmodel.dart';
+import '../../expense/viewmodel/expense_viewmodel.dart';
 
-class EditExpenseView extends ConsumerStatefulWidget {
+class EditExpenseView extends StatefulWidget {
   const EditExpenseView({super.key, required this.id});
 
   final int id;
 
   @override
-  ConsumerState<EditExpenseView> createState() => _EditExpenseViewState();
+  State<EditExpenseView> createState() => _EditExpenseViewState();
 }
 
-class _EditExpenseViewState extends ConsumerState<EditExpenseView> {
+class _EditExpenseViewState extends State<EditExpenseView> {
   final _amountController = TextEditingController();
   final _noteController = TextEditingController();
 
@@ -50,9 +49,7 @@ class _EditExpenseViewState extends ConsumerState<EditExpenseView> {
   }
 
   Future<void> _load() async {
-    final expense = await ref
-        .read(expenseRepositoryProvider)
-        .getExpense(widget.id);
+    final expense = await context.read<ExpenseViewModel>().getById(widget.id);
     if (!mounted) return;
     if (expense == null) {
       setState(() {
@@ -89,23 +86,26 @@ class _EditExpenseViewState extends ConsumerState<EditExpenseView> {
         originalTime.hour,
         originalTime.minute,
       );
-      await ref
-          .read(expenseRepositoryProvider)
-          .updateExpense(
-            Expense(
-              id: expense.id,
-              date: dateOnly(base),
-              amount: _amount,
-              category: _category!,
-              note: _noteController.text.trim().isEmpty
-                  ? null
-                  : _noteController.text.trim(),
-              createdAt: createdAt,
-            ),
-          );
-      ref.invalidate(allExpensesProvider);
-      ref.invalidate(homeViewModelProvider);
+      final saved = await context.read<ExpenseViewModel>().update(
+        Expense(
+          id: expense.id,
+          date: dateOnly(base),
+          amount: _amount,
+          category: _category!,
+          note: _noteController.text.trim().isEmpty
+              ? null
+              : _noteController.text.trim(),
+          createdAt: createdAt,
+        ),
+      );
       if (!mounted) return;
+      if (!saved) {
+        setState(() {
+          _saving = false;
+          _error = 'Perubahan belum tersimpan. Coba lagi.';
+        });
+        return;
+      }
       context.pop();
     } on Object {
       if (!mounted) return;
@@ -117,7 +117,7 @@ class _EditExpenseViewState extends ConsumerState<EditExpenseView> {
   }
 
   Future<void> _pickDate() async {
-    final now = ref.read(nowProvider)();
+    final now = context.read<ExpenseViewModel>().today;
     final picked = await showDatePicker(
       context: context,
       initialDate: _date ?? now,
@@ -130,6 +130,7 @@ class _EditExpenseViewState extends ConsumerState<EditExpenseView> {
   Future<void> _delete() async {
     final expense = _expense;
     if (expense == null) return;
+    final viewModel = context.read<ExpenseViewModel>();
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -157,11 +158,9 @@ class _EditExpenseViewState extends ConsumerState<EditExpenseView> {
     if (confirmed != true) return;
     final id = expense.id;
     if (id == null) return;
-    await ref.read(expenseRepositoryProvider).deleteExpense(id);
-    ref.invalidate(allExpensesProvider);
-    ref.invalidate(homeViewModelProvider);
+    final deleted = await viewModel.delete(expense);
     if (!mounted) return;
-    context.pop();
+    if (deleted) context.pop();
   }
 
   @override

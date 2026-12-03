@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_sizes.dart';
@@ -144,7 +145,7 @@ class SettingsView extends ConsumerWidget {
         .read(profileActionsProvider.notifier)
         .clearFinancialData();
     if (!ok || !context.mounted) return;
-    ref.invalidate(homeViewModelProvider);
+    context.read<HomeViewModel>().refresh();
     context.go('/setup/1');
   }
 }

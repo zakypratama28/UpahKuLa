@@ -1,13 +1,16 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 
 import '../../../core/date/calendar.dart';
-import '../../../data/providers.dart';
+import '../../../data/repositories/expense_repository.dart';
 import '../../../domain/calculators/pay_cycle.dart';
 import '../../../domain/calculators/runout_forecast.dart';
 import '../../../domain/calculators/safe_daily_amount.dart';
 import '../../../domain/calculators/seven_day_spending.dart';
 import '../../../domain/models/expense.dart';
 import '../../../domain/models/pay_profile.dart';
+import '../../profile/viewmodel/profile_viewmodel.dart';
 
 class HomeState {
   const HomeState({
@@ -31,42 +34,81 @@ class HomeState {
   int get remainingThisMonth => plan.dailyLimit * cycle.daysRemaining;
 }
 
-final homeViewModelProvider = AsyncNotifierProvider<HomeViewModel, HomeState>(
-  HomeViewModel.new,
-);
+class HomeViewModel extends ChangeNotifier {
+  HomeViewModel(this._profile, this._expenses, this._now) {
+    _profile.addListener(_onProfileChanged);
+    _subscription = _expenses.watchAllExpenses().listen(
+      _onExpenses,
+      onError: _onError,
+    );
+  }
 
-class HomeViewModel extends AsyncNotifier<HomeState> {
-  @override
-  Future<HomeState> build() async {
-    final profile = ref.watch(payProfileProvider);
+  final ProfileViewModel _profile;
+  final ExpenseRepository _expenses;
+  final DateTime Function() _now;
+  StreamSubscription<List<Expense>>? _subscription;
+
+  List<Expense> _allExpenses = const [];
+  HomeState? _state;
+  bool _isLoading = true;
+  String? _error;
+
+  HomeState? get state => _state;
+  bool get isLoading => _isLoading;
+  String? get error => _error;
+  DateTime get currentDate => _now();
+
+  void refresh() => _recompute();
+
+  void _onExpenses(List<Expense> items) {
+    _allExpenses = items;
+    _isLoading = false;
+    _recompute();
+  }
+
+  void _onError(Object error, StackTrace stackTrace) {
+    _isLoading = false;
+    _error = 'Uang aman belum bisa dihitung.';
+    notifyListeners();
+  }
+
+  void _onProfileChanged() => _recompute();
+
+  void _recompute() {
+    final profile = _profile.payProfile;
     if (profile == null) {
-      throw StateError('Profil gaji belum diatur');
+      _state = null;
+      _isLoading = false;
+      _error = 'Profil gaji belum diatur.';
+      notifyListeners();
+      return;
     }
 
-    final fixedCosts = await ref.watch(fixedCostsProvider.future);
-    final expenses = await ref.watch(cycleExpensesProvider.future);
-    final allExpenses = await ref.watch(allExpensesProvider.future);
-    final now = ref.watch(nowProvider)();
-    final cycle =
-        ref.watch(currentCycleProvider) ??
-        PayCycle.forPattern(
-          pattern: profile.pattern,
-          today: now,
-          payday: profile.payday,
-          secondPayday: profile.secondPayday,
-        );
-    final todayKey = toDateKey(now);
-    final todayExpenses = expenses
-        .where((expense) => toDateKey(expense.date) == todayKey)
-        .toList(growable: false);
+    final now = _now();
+    final today = dateOnly(now);
+    final cycle = PayCycle.forPattern(
+      pattern: profile.pattern,
+      today: now,
+      payday: profile.payday,
+      secondPayday: profile.secondPayday,
+    );
+    final cycleStart = cycle.start;
+    final todayExpenses =
+        _allExpenses
+            .where((expense) => toDateKey(expense.date) == toDateKey(today))
+            .toList(growable: false)
+          ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     final spentToday = todayExpenses.fold<int>(
       0,
       (total, expense) => total + expense.amount,
     );
-    final spentBeforeToday = expenses
-        .where((expense) => toDateKey(expense.date) < todayKey)
+    final spentBeforeToday = _allExpenses
+        .where((expense) {
+          final date = dateOnly(expense.date);
+          return !date.isBefore(cycleStart) && date.isBefore(today);
+        })
         .fold<int>(0, (total, expense) => total + expense.amount);
-    final fixedTotal = fixedCosts.fold<int>(
+    final fixedTotal = _profile.fixedCosts.fold<int>(
       0,
       (total, cost) => total + cost.amount,
     );
@@ -81,17 +123,17 @@ class HomeViewModel extends AsyncNotifier<HomeState> {
       spentBeforeToday: spentBeforeToday,
       spentToday: spentToday,
     );
-    final sevenDay = calculateSevenDaySpending(allExpenses, now);
+    final sevenDay = calculateSevenDaySpending(_allExpenses, now);
     final remainingAfterToday = plan.remainingBudget - plan.spentToday;
     final forecast = calculateRunoutForecast(
-      today: dateOnly(now),
+      today: today,
       nextPayday: cycle.nextPayday,
       remainingBudget: remainingAfterToday < 0 ? 0 : remainingAfterToday,
       dailyLimit: plan.dailyLimit,
       recentSpending: sevenDay.map((day) => day.amount).toList(growable: false),
     );
 
-    return HomeState(
+    _state = HomeState(
       profile: profile,
       cycle: cycle,
       plan: plan,
@@ -100,5 +142,15 @@ class HomeViewModel extends AsyncNotifier<HomeState> {
       sevenDaySpending: sevenDay,
       forecast: forecast,
     );
+    _isLoading = false;
+    _error = null;
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _profile.removeListener(_onProfileChanged);
+    _subscription?.cancel();
+    super.dispose();
   }
 }

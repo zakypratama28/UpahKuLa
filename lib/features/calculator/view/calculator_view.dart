@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_sizes.dart';
@@ -53,11 +54,8 @@ class _CalculatorViewState extends ConsumerState<CalculatorView> {
   Widget build(BuildContext context) {
     final form = ref.watch(loanFormProvider);
     final controller = ref.read(loanFormProvider.notifier);
-    final safeDaily = ref.watch(
-      homeViewModelProvider.select(
-        (value) => value.value?.plan.dailyLimit ?? 0,
-      ),
-    );
+    final safeDaily =
+        context.watch<HomeViewModel>().state?.plan.dailyLimit ?? 0;
     final result = form.result(safeDaily);
     final error = _validationMessage(form, result);
 

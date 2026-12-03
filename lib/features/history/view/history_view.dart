@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_sizes.dart';
@@ -10,25 +10,24 @@ import '../../../core/format/rupiah.dart';
 import '../../../core/format/tanggal.dart';
 import '../../../core/widgets/app_layout.dart';
 import '../../../core/widgets/category_mark.dart';
-import '../../../data/providers.dart';
 import '../../../domain/calculators/expense_period.dart';
 import '../../../domain/models/expense.dart';
+import '../../expense/viewmodel/expense_viewmodel.dart';
 import 'expense_delete.dart';
 
-class HistoryView extends ConsumerStatefulWidget {
+class HistoryView extends StatefulWidget {
   const HistoryView({super.key});
 
   @override
-  ConsumerState<HistoryView> createState() => _HistoryViewState();
+  State<HistoryView> createState() => _HistoryViewState();
 }
 
-class _HistoryViewState extends ConsumerState<HistoryView> {
+class _HistoryViewState extends State<HistoryView> {
   static const _periods = [
     ExpensePeriod.week,
     ExpensePeriod.today,
     ExpensePeriod.month,
   ];
-  ExpensePeriod _period = ExpensePeriod.week;
   final _searchController = TextEditingController();
 
   @override
@@ -39,32 +38,22 @@ class _HistoryViewState extends ConsumerState<HistoryView> {
 
   @override
   Widget build(BuildContext context) {
-    final expenses = ref.watch(allExpensesProvider);
-    final now = ref.watch(nowProvider)();
-
-    return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: expenses.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (error, stackTrace) => const _HistoryError(),
-          data: (items) {
-            final query = _searchController.text.trim().toLowerCase();
-            final searched = query.isEmpty
-                ? items
-                : items
-                      .where(
-                        (expense) =>
-                            (expense.note ?? '').toLowerCase().contains(
-                              query,
-                            ) ||
-                            expense.category.toLowerCase().contains(query),
-                      )
-                      .toList(growable: false);
-            final filtered = filterExpensesForPeriod(searched, _period, now);
-            final total = totalExpenseAmount(filtered);
-            final groups = _groupByDate(filtered);
-            return ListView(
+    return Consumer<ExpenseViewModel>(
+      builder: (context, viewModel, _) {
+        if (viewModel.isLoading) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+        if (viewModel.error != null) {
+          return const Scaffold(body: _HistoryError());
+        }
+        final now = viewModel.today;
+        final groups = viewModel.groups;
+        return Scaffold(
+          body: SafeArea(
+            bottom: false,
+            child: ListView(
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.lg,
                 AppSpacing.lg,
@@ -90,7 +79,7 @@ class _HistoryViewState extends ConsumerState<HistoryView> {
                 const SizedBox(height: AppSpacing.sm),
                 TextField(
                   controller: _searchController,
-                  onChanged: (_) => setState(() {}),
+                  onChanged: viewModel.setQuery,
                   decoration: const InputDecoration(
                     hintText: 'Cari catatan',
                     prefixIcon: Icon(Icons.search_rounded),
@@ -99,16 +88,14 @@ class _HistoryViewState extends ConsumerState<HistoryView> {
                 const SizedBox(height: AppSpacing.sm),
                 AppSegmentedTabs(
                   labels: const ['Minggu ini', 'Hari ini', 'Bulan ini'],
-                  selectedIndex: _periods.indexOf(_period),
-                  onSelected: (index) {
-                    setState(() => _period = _periods[index]);
-                  },
+                  selectedIndex: _periods.indexOf(viewModel.period),
+                  onSelected: (index) => viewModel.setPeriod(_periods[index]),
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 _SummaryCard(
-                  total: total,
-                  count: filtered.length,
-                  period: _period,
+                  total: viewModel.total,
+                  count: viewModel.items.length,
+                  period: viewModel.period,
                 ),
                 const SizedBox(height: AppSpacing.md),
                 if (groups.isEmpty)
@@ -119,7 +106,7 @@ class _HistoryViewState extends ConsumerState<HistoryView> {
                     const SizedBox(height: AppSpacing.xs),
                     _DayCard(
                       group: group,
-                      onDelete: _confirmDelete,
+                      onDelete: (expense) => _confirmDelete(expense, viewModel),
                       onOpen: _openDetail,
                     ),
                     const SizedBox(height: AppSpacing.md),
@@ -131,30 +118,11 @@ class _HistoryViewState extends ConsumerState<HistoryView> {
                   ),
                 ],
               ],
-            );
-          },
-        ),
-      ),
+            ),
+          ),
+        );
+      },
     );
-  }
-
-  List<_DateGroup> _groupByDate(List<Expense> items) {
-    final map = <int, List<Expense>>{};
-    for (final expense in items) {
-      map.putIfAbsent(toDateKey(expense.date), () => []).add(expense);
-    }
-    final groups = map.entries.map((entry) {
-      final date = fromDateKey(entry.key);
-      final sorted = List<Expense>.of(entry.value)
-        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
-      return _DateGroup(
-        date: date,
-        items: sorted,
-        total: totalExpenseAmount(sorted),
-      );
-    }).toList();
-    groups.sort((a, b) => b.date.compareTo(a.date));
-    return groups;
   }
 
   void _openDetail(Expense expense) {
@@ -163,23 +131,14 @@ class _HistoryViewState extends ConsumerState<HistoryView> {
     context.push('/riwayat/detail/$id');
   }
 
-  Future<void> _confirmDelete(Expense expense) async {
+  Future<void> _confirmDelete(
+    Expense expense,
+    ExpenseViewModel viewModel,
+  ) async {
     final confirmed = await confirmDeleteExpense(context, expense);
     if (!confirmed || !mounted) return;
-    await deleteExpenseWithUndo(context, ref, expense);
+    await deleteExpenseWithUndo(context, viewModel, expense);
   }
-}
-
-class _DateGroup {
-  const _DateGroup({
-    required this.date,
-    required this.items,
-    required this.total,
-  });
-
-  final DateTime date;
-  final List<Expense> items;
-  final int total;
 }
 
 class _SummaryCard extends StatelessWidget {
@@ -280,7 +239,7 @@ class _DayCard extends StatelessWidget {
     required this.onOpen,
   });
 
-  final _DateGroup group;
+  final ExpenseDayGroup group;
   final ValueChanged<Expense> onDelete;
   final ValueChanged<Expense> onOpen;
 
