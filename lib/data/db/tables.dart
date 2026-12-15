@@ -14,6 +14,7 @@ class Users extends Table {
 @DataClassName('ExpenseRow')
 class Expenses extends Table {
   IntColumn get id => integer().autoIncrement()();
+  IntColumn get userId => integer().withDefault(const Constant(0))();
 
   /// Tanggal kalender lokal dalam format yyyyMMdd.
   IntColumn get tanggal => integer()();
@@ -26,6 +27,7 @@ class Expenses extends Table {
 @DataClassName('FixedCostRow')
 class FixedCosts extends Table {
   IntColumn get id => integer().autoIncrement()();
+  IntColumn get userId => integer().withDefault(const Constant(0))();
   TextColumn get nama => text()();
   TextColumn get jenis => text()();
   IntColumn get nominal => integer()();
@@ -34,6 +36,7 @@ class FixedCosts extends Table {
 @DataClassName('BillRow')
 class Bills extends Table {
   IntColumn get id => integer().autoIncrement()();
+  IntColumn get userId => integer().withDefault(const Constant(0))();
   TextColumn get nama => text()();
   IntColumn get nominal => integer()();
   IntColumn get jatuhTempo => integer()();

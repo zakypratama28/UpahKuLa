@@ -63,7 +63,8 @@ GoRouter createRouter({
 
       if (!setupDone) {
         if (!onboardingDone) {
-          return atOnboarding || atSetup ? null : '/onboarding/1';
+          if (atOnboarding || atSetup) return null;
+          return atDaftar ? '/setup/1' : '/onboarding/1';
         }
         return atOnboarding || atSetup ? null : '/setup/1';
       }

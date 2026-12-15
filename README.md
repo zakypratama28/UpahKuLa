@@ -114,6 +114,8 @@ lib/
 Data utama (pengguna, pengeluaran, tagihan, biaya tetap) disimpan di **Drift
 (SQLite)**. Preferensi disimpan di `shared_preferences`. Notifikasi dan parameter
 resmi memakai repository in-memory agar mudah diganti tanpa mengubah layar.
+Data keuangan dipisahkan per akun (`userId`): akun baru mulai dari setup kosong,
+sedangkan akun lama tetap menyimpan datanya masing-masing.
 
 ---
 
@@ -169,7 +171,7 @@ flutter test test/domain/calculators/safe_daily_amount_test.dart
 flutter test test/features/auth/view/register_view_test.dart
 ```
 
-Hasil: 104 test lulus (68 unit test dan 36 widget test). Cakupan baris untuk
+Hasil: 107 test lulus (71 unit test dan 36 widget test). Cakupan baris untuk
 logika yang diuji: `safe_daily_amount.dart` 100%, `budget_plan.dart` 100%,
 `pay_cycle.dart` 95%, dan `register_view.dart` 98%.
 

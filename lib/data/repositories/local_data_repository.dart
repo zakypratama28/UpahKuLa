@@ -1,3 +1,4 @@
+import '../../core/session/session_manager.dart';
 import '../db/app_database.dart';
 import 'settings_repository.dart';
 
@@ -11,14 +12,18 @@ class DriftLocalDataRepository implements LocalDataRepository {
   const DriftLocalDataRepository({
     required this.database,
     required this.settings,
+    required this.session,
   });
 
   final AppDatabase database;
   final SettingsRepository settings;
+  final SessionManager session;
 
   @override
   Future<void> clearFinancialData() async {
-    await database.clearFinancialData();
+    final userId = session.currentUserId;
+    if (userId == null) return;
+    await database.clearFinancialDataForUser(userId);
     await settings.clearPayProfile();
   }
 

@@ -421,6 +421,16 @@ class $ExpensesTable extends Expenses
       'PRIMARY KEY AUTOINCREMENT',
     ),
   );
+  static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
+  @override
+  late final GeneratedColumn<int> userId = GeneratedColumn<int>(
+    'user_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   static const VerificationMeta _tanggalMeta = const VerificationMeta(
     'tanggal',
   );
@@ -479,6 +489,7 @@ class $ExpensesTable extends Expenses
   @override
   List<GeneratedColumn> get $columns => [
     id,
+    userId,
     tanggal,
     nominal,
     kategori,
@@ -499,6 +510,12 @@ class $ExpensesTable extends Expenses
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('user_id')) {
+      context.handle(
+        _userIdMeta,
+        userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta),
+      );
     }
     if (data.containsKey('tanggal')) {
       context.handle(
@@ -551,6 +568,10 @@ class $ExpensesTable extends Expenses
         DriftSqlType.int,
         data['${effectivePrefix}id'],
       )!,
+      userId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}user_id'],
+      )!,
       tanggal: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}tanggal'],
@@ -582,6 +603,7 @@ class $ExpensesTable extends Expenses
 
 class ExpenseRow extends DataClass implements Insertable<ExpenseRow> {
   final int id;
+  final int userId;
 
   /// Tanggal kalender lokal dalam format yyyyMMdd.
   final int tanggal;
@@ -591,6 +613,7 @@ class ExpenseRow extends DataClass implements Insertable<ExpenseRow> {
   final DateTime dibuatPada;
   const ExpenseRow({
     required this.id,
+    required this.userId,
     required this.tanggal,
     required this.nominal,
     required this.kategori,
@@ -601,6 +624,7 @@ class ExpenseRow extends DataClass implements Insertable<ExpenseRow> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
+    map['user_id'] = Variable<int>(userId);
     map['tanggal'] = Variable<int>(tanggal);
     map['nominal'] = Variable<int>(nominal);
     map['kategori'] = Variable<String>(kategori);
@@ -614,6 +638,7 @@ class ExpenseRow extends DataClass implements Insertable<ExpenseRow> {
   ExpensesCompanion toCompanion(bool nullToAbsent) {
     return ExpensesCompanion(
       id: Value(id),
+      userId: Value(userId),
       tanggal: Value(tanggal),
       nominal: Value(nominal),
       kategori: Value(kategori),
@@ -631,6 +656,7 @@ class ExpenseRow extends DataClass implements Insertable<ExpenseRow> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return ExpenseRow(
       id: serializer.fromJson<int>(json['id']),
+      userId: serializer.fromJson<int>(json['userId']),
       tanggal: serializer.fromJson<int>(json['tanggal']),
       nominal: serializer.fromJson<int>(json['nominal']),
       kategori: serializer.fromJson<String>(json['kategori']),
@@ -643,6 +669,7 @@ class ExpenseRow extends DataClass implements Insertable<ExpenseRow> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
+      'userId': serializer.toJson<int>(userId),
       'tanggal': serializer.toJson<int>(tanggal),
       'nominal': serializer.toJson<int>(nominal),
       'kategori': serializer.toJson<String>(kategori),
@@ -653,6 +680,7 @@ class ExpenseRow extends DataClass implements Insertable<ExpenseRow> {
 
   ExpenseRow copyWith({
     int? id,
+    int? userId,
     int? tanggal,
     int? nominal,
     String? kategori,
@@ -660,6 +688,7 @@ class ExpenseRow extends DataClass implements Insertable<ExpenseRow> {
     DateTime? dibuatPada,
   }) => ExpenseRow(
     id: id ?? this.id,
+    userId: userId ?? this.userId,
     tanggal: tanggal ?? this.tanggal,
     nominal: nominal ?? this.nominal,
     kategori: kategori ?? this.kategori,
@@ -669,6 +698,7 @@ class ExpenseRow extends DataClass implements Insertable<ExpenseRow> {
   ExpenseRow copyWithCompanion(ExpensesCompanion data) {
     return ExpenseRow(
       id: data.id.present ? data.id.value : this.id,
+      userId: data.userId.present ? data.userId.value : this.userId,
       tanggal: data.tanggal.present ? data.tanggal.value : this.tanggal,
       nominal: data.nominal.present ? data.nominal.value : this.nominal,
       kategori: data.kategori.present ? data.kategori.value : this.kategori,
@@ -683,6 +713,7 @@ class ExpenseRow extends DataClass implements Insertable<ExpenseRow> {
   String toString() {
     return (StringBuffer('ExpenseRow(')
           ..write('id: $id, ')
+          ..write('userId: $userId, ')
           ..write('tanggal: $tanggal, ')
           ..write('nominal: $nominal, ')
           ..write('kategori: $kategori, ')
@@ -694,12 +725,13 @@ class ExpenseRow extends DataClass implements Insertable<ExpenseRow> {
 
   @override
   int get hashCode =>
-      Object.hash(id, tanggal, nominal, kategori, catatan, dibuatPada);
+      Object.hash(id, userId, tanggal, nominal, kategori, catatan, dibuatPada);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is ExpenseRow &&
           other.id == this.id &&
+          other.userId == this.userId &&
           other.tanggal == this.tanggal &&
           other.nominal == this.nominal &&
           other.kategori == this.kategori &&
@@ -709,6 +741,7 @@ class ExpenseRow extends DataClass implements Insertable<ExpenseRow> {
 
 class ExpensesCompanion extends UpdateCompanion<ExpenseRow> {
   final Value<int> id;
+  final Value<int> userId;
   final Value<int> tanggal;
   final Value<int> nominal;
   final Value<String> kategori;
@@ -716,6 +749,7 @@ class ExpensesCompanion extends UpdateCompanion<ExpenseRow> {
   final Value<DateTime> dibuatPada;
   const ExpensesCompanion({
     this.id = const Value.absent(),
+    this.userId = const Value.absent(),
     this.tanggal = const Value.absent(),
     this.nominal = const Value.absent(),
     this.kategori = const Value.absent(),
@@ -724,6 +758,7 @@ class ExpensesCompanion extends UpdateCompanion<ExpenseRow> {
   });
   ExpensesCompanion.insert({
     this.id = const Value.absent(),
+    this.userId = const Value.absent(),
     required int tanggal,
     required int nominal,
     required String kategori,
@@ -735,6 +770,7 @@ class ExpensesCompanion extends UpdateCompanion<ExpenseRow> {
        dibuatPada = Value(dibuatPada);
   static Insertable<ExpenseRow> custom({
     Expression<int>? id,
+    Expression<int>? userId,
     Expression<int>? tanggal,
     Expression<int>? nominal,
     Expression<String>? kategori,
@@ -743,6 +779,7 @@ class ExpensesCompanion extends UpdateCompanion<ExpenseRow> {
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
+      if (userId != null) 'user_id': userId,
       if (tanggal != null) 'tanggal': tanggal,
       if (nominal != null) 'nominal': nominal,
       if (kategori != null) 'kategori': kategori,
@@ -753,6 +790,7 @@ class ExpensesCompanion extends UpdateCompanion<ExpenseRow> {
 
   ExpensesCompanion copyWith({
     Value<int>? id,
+    Value<int>? userId,
     Value<int>? tanggal,
     Value<int>? nominal,
     Value<String>? kategori,
@@ -761,6 +799,7 @@ class ExpensesCompanion extends UpdateCompanion<ExpenseRow> {
   }) {
     return ExpensesCompanion(
       id: id ?? this.id,
+      userId: userId ?? this.userId,
       tanggal: tanggal ?? this.tanggal,
       nominal: nominal ?? this.nominal,
       kategori: kategori ?? this.kategori,
@@ -774,6 +813,9 @@ class ExpensesCompanion extends UpdateCompanion<ExpenseRow> {
     final map = <String, Expression>{};
     if (id.present) {
       map['id'] = Variable<int>(id.value);
+    }
+    if (userId.present) {
+      map['user_id'] = Variable<int>(userId.value);
     }
     if (tanggal.present) {
       map['tanggal'] = Variable<int>(tanggal.value);
@@ -797,6 +839,7 @@ class ExpensesCompanion extends UpdateCompanion<ExpenseRow> {
   String toString() {
     return (StringBuffer('ExpensesCompanion(')
           ..write('id: $id, ')
+          ..write('userId: $userId, ')
           ..write('tanggal: $tanggal, ')
           ..write('nominal: $nominal, ')
           ..write('kategori: $kategori, ')
@@ -825,6 +868,16 @@ class $FixedCostsTable extends FixedCosts
     defaultConstraints: GeneratedColumn.constraintIsAlways(
       'PRIMARY KEY AUTOINCREMENT',
     ),
+  );
+  static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
+  @override
+  late final GeneratedColumn<int> userId = GeneratedColumn<int>(
+    'user_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
   );
   static const VerificationMeta _namaMeta = const VerificationMeta('nama');
   @override
@@ -856,7 +909,7 @@ class $FixedCostsTable extends FixedCosts
     requiredDuringInsert: true,
   );
   @override
-  List<GeneratedColumn> get $columns => [id, nama, jenis, nominal];
+  List<GeneratedColumn> get $columns => [id, userId, nama, jenis, nominal];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -871,6 +924,12 @@ class $FixedCostsTable extends FixedCosts
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('user_id')) {
+      context.handle(
+        _userIdMeta,
+        userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta),
+      );
     }
     if (data.containsKey('nama')) {
       context.handle(
@@ -909,6 +968,10 @@ class $FixedCostsTable extends FixedCosts
         DriftSqlType.int,
         data['${effectivePrefix}id'],
       )!,
+      userId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}user_id'],
+      )!,
       nama: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}nama'],
@@ -932,11 +995,13 @@ class $FixedCostsTable extends FixedCosts
 
 class FixedCostRow extends DataClass implements Insertable<FixedCostRow> {
   final int id;
+  final int userId;
   final String nama;
   final String jenis;
   final int nominal;
   const FixedCostRow({
     required this.id,
+    required this.userId,
     required this.nama,
     required this.jenis,
     required this.nominal,
@@ -945,6 +1010,7 @@ class FixedCostRow extends DataClass implements Insertable<FixedCostRow> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
+    map['user_id'] = Variable<int>(userId);
     map['nama'] = Variable<String>(nama);
     map['jenis'] = Variable<String>(jenis);
     map['nominal'] = Variable<int>(nominal);
@@ -954,6 +1020,7 @@ class FixedCostRow extends DataClass implements Insertable<FixedCostRow> {
   FixedCostsCompanion toCompanion(bool nullToAbsent) {
     return FixedCostsCompanion(
       id: Value(id),
+      userId: Value(userId),
       nama: Value(nama),
       jenis: Value(jenis),
       nominal: Value(nominal),
@@ -967,6 +1034,7 @@ class FixedCostRow extends DataClass implements Insertable<FixedCostRow> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return FixedCostRow(
       id: serializer.fromJson<int>(json['id']),
+      userId: serializer.fromJson<int>(json['userId']),
       nama: serializer.fromJson<String>(json['nama']),
       jenis: serializer.fromJson<String>(json['jenis']),
       nominal: serializer.fromJson<int>(json['nominal']),
@@ -977,22 +1045,30 @@ class FixedCostRow extends DataClass implements Insertable<FixedCostRow> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
+      'userId': serializer.toJson<int>(userId),
       'nama': serializer.toJson<String>(nama),
       'jenis': serializer.toJson<String>(jenis),
       'nominal': serializer.toJson<int>(nominal),
     };
   }
 
-  FixedCostRow copyWith({int? id, String? nama, String? jenis, int? nominal}) =>
-      FixedCostRow(
-        id: id ?? this.id,
-        nama: nama ?? this.nama,
-        jenis: jenis ?? this.jenis,
-        nominal: nominal ?? this.nominal,
-      );
+  FixedCostRow copyWith({
+    int? id,
+    int? userId,
+    String? nama,
+    String? jenis,
+    int? nominal,
+  }) => FixedCostRow(
+    id: id ?? this.id,
+    userId: userId ?? this.userId,
+    nama: nama ?? this.nama,
+    jenis: jenis ?? this.jenis,
+    nominal: nominal ?? this.nominal,
+  );
   FixedCostRow copyWithCompanion(FixedCostsCompanion data) {
     return FixedCostRow(
       id: data.id.present ? data.id.value : this.id,
+      userId: data.userId.present ? data.userId.value : this.userId,
       nama: data.nama.present ? data.nama.value : this.nama,
       jenis: data.jenis.present ? data.jenis.value : this.jenis,
       nominal: data.nominal.present ? data.nominal.value : this.nominal,
@@ -1003,6 +1079,7 @@ class FixedCostRow extends DataClass implements Insertable<FixedCostRow> {
   String toString() {
     return (StringBuffer('FixedCostRow(')
           ..write('id: $id, ')
+          ..write('userId: $userId, ')
           ..write('nama: $nama, ')
           ..write('jenis: $jenis, ')
           ..write('nominal: $nominal')
@@ -1011,12 +1088,13 @@ class FixedCostRow extends DataClass implements Insertable<FixedCostRow> {
   }
 
   @override
-  int get hashCode => Object.hash(id, nama, jenis, nominal);
+  int get hashCode => Object.hash(id, userId, nama, jenis, nominal);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is FixedCostRow &&
           other.id == this.id &&
+          other.userId == this.userId &&
           other.nama == this.nama &&
           other.jenis == this.jenis &&
           other.nominal == this.nominal);
@@ -1024,17 +1102,20 @@ class FixedCostRow extends DataClass implements Insertable<FixedCostRow> {
 
 class FixedCostsCompanion extends UpdateCompanion<FixedCostRow> {
   final Value<int> id;
+  final Value<int> userId;
   final Value<String> nama;
   final Value<String> jenis;
   final Value<int> nominal;
   const FixedCostsCompanion({
     this.id = const Value.absent(),
+    this.userId = const Value.absent(),
     this.nama = const Value.absent(),
     this.jenis = const Value.absent(),
     this.nominal = const Value.absent(),
   });
   FixedCostsCompanion.insert({
     this.id = const Value.absent(),
+    this.userId = const Value.absent(),
     required String nama,
     required String jenis,
     required int nominal,
@@ -1043,12 +1124,14 @@ class FixedCostsCompanion extends UpdateCompanion<FixedCostRow> {
        nominal = Value(nominal);
   static Insertable<FixedCostRow> custom({
     Expression<int>? id,
+    Expression<int>? userId,
     Expression<String>? nama,
     Expression<String>? jenis,
     Expression<int>? nominal,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
+      if (userId != null) 'user_id': userId,
       if (nama != null) 'nama': nama,
       if (jenis != null) 'jenis': jenis,
       if (nominal != null) 'nominal': nominal,
@@ -1057,12 +1140,14 @@ class FixedCostsCompanion extends UpdateCompanion<FixedCostRow> {
 
   FixedCostsCompanion copyWith({
     Value<int>? id,
+    Value<int>? userId,
     Value<String>? nama,
     Value<String>? jenis,
     Value<int>? nominal,
   }) {
     return FixedCostsCompanion(
       id: id ?? this.id,
+      userId: userId ?? this.userId,
       nama: nama ?? this.nama,
       jenis: jenis ?? this.jenis,
       nominal: nominal ?? this.nominal,
@@ -1074,6 +1159,9 @@ class FixedCostsCompanion extends UpdateCompanion<FixedCostRow> {
     final map = <String, Expression>{};
     if (id.present) {
       map['id'] = Variable<int>(id.value);
+    }
+    if (userId.present) {
+      map['user_id'] = Variable<int>(userId.value);
     }
     if (nama.present) {
       map['nama'] = Variable<String>(nama.value);
@@ -1091,6 +1179,7 @@ class FixedCostsCompanion extends UpdateCompanion<FixedCostRow> {
   String toString() {
     return (StringBuffer('FixedCostsCompanion(')
           ..write('id: $id, ')
+          ..write('userId: $userId, ')
           ..write('nama: $nama, ')
           ..write('jenis: $jenis, ')
           ..write('nominal: $nominal')
@@ -1116,6 +1205,16 @@ class $BillsTable extends Bills with TableInfo<$BillsTable, BillRow> {
     defaultConstraints: GeneratedColumn.constraintIsAlways(
       'PRIMARY KEY AUTOINCREMENT',
     ),
+  );
+  static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
+  @override
+  late final GeneratedColumn<int> userId = GeneratedColumn<int>(
+    'user_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
   );
   static const VerificationMeta _namaMeta = const VerificationMeta('nama');
   @override
@@ -1202,6 +1301,7 @@ class $BillsTable extends Bills with TableInfo<$BillsTable, BillRow> {
   @override
   List<GeneratedColumn> get $columns => [
     id,
+    userId,
     nama,
     nominal,
     jatuhTempo,
@@ -1224,6 +1324,12 @@ class $BillsTable extends Bills with TableInfo<$BillsTable, BillRow> {
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('user_id')) {
+      context.handle(
+        _userIdMeta,
+        userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta),
+      );
     }
     if (data.containsKey('nama')) {
       context.handle(
@@ -1295,6 +1401,10 @@ class $BillsTable extends Bills with TableInfo<$BillsTable, BillRow> {
         DriftSqlType.int,
         data['${effectivePrefix}id'],
       )!,
+      userId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}user_id'],
+      )!,
       nama: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}nama'],
@@ -1334,6 +1444,7 @@ class $BillsTable extends Bills with TableInfo<$BillsTable, BillRow> {
 
 class BillRow extends DataClass implements Insertable<BillRow> {
   final int id;
+  final int userId;
   final String nama;
   final int nominal;
   final int jatuhTempo;
@@ -1345,6 +1456,7 @@ class BillRow extends DataClass implements Insertable<BillRow> {
   final int pengingatHari;
   const BillRow({
     required this.id,
+    required this.userId,
     required this.nama,
     required this.nominal,
     required this.jatuhTempo,
@@ -1357,6 +1469,7 @@ class BillRow extends DataClass implements Insertable<BillRow> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
+    map['user_id'] = Variable<int>(userId);
     map['nama'] = Variable<String>(nama);
     map['nominal'] = Variable<int>(nominal);
     map['jatuh_tempo'] = Variable<int>(jatuhTempo);
@@ -1372,6 +1485,7 @@ class BillRow extends DataClass implements Insertable<BillRow> {
   BillsCompanion toCompanion(bool nullToAbsent) {
     return BillsCompanion(
       id: Value(id),
+      userId: Value(userId),
       nama: Value(nama),
       nominal: Value(nominal),
       jatuhTempo: Value(jatuhTempo),
@@ -1391,6 +1505,7 @@ class BillRow extends DataClass implements Insertable<BillRow> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return BillRow(
       id: serializer.fromJson<int>(json['id']),
+      userId: serializer.fromJson<int>(json['userId']),
       nama: serializer.fromJson<String>(json['nama']),
       nominal: serializer.fromJson<int>(json['nominal']),
       jatuhTempo: serializer.fromJson<int>(json['jatuhTempo']),
@@ -1405,6 +1520,7 @@ class BillRow extends DataClass implements Insertable<BillRow> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
+      'userId': serializer.toJson<int>(userId),
       'nama': serializer.toJson<String>(nama),
       'nominal': serializer.toJson<int>(nominal),
       'jatuhTempo': serializer.toJson<int>(jatuhTempo),
@@ -1417,6 +1533,7 @@ class BillRow extends DataClass implements Insertable<BillRow> {
 
   BillRow copyWith({
     int? id,
+    int? userId,
     String? nama,
     int? nominal,
     int? jatuhTempo,
@@ -1426,6 +1543,7 @@ class BillRow extends DataClass implements Insertable<BillRow> {
     int? pengingatHari,
   }) => BillRow(
     id: id ?? this.id,
+    userId: userId ?? this.userId,
     nama: nama ?? this.nama,
     nominal: nominal ?? this.nominal,
     jatuhTempo: jatuhTempo ?? this.jatuhTempo,
@@ -1437,6 +1555,7 @@ class BillRow extends DataClass implements Insertable<BillRow> {
   BillRow copyWithCompanion(BillsCompanion data) {
     return BillRow(
       id: data.id.present ? data.id.value : this.id,
+      userId: data.userId.present ? data.userId.value : this.userId,
       nama: data.nama.present ? data.nama.value : this.nama,
       nominal: data.nominal.present ? data.nominal.value : this.nominal,
       jatuhTempo: data.jatuhTempo.present
@@ -1459,6 +1578,7 @@ class BillRow extends DataClass implements Insertable<BillRow> {
   String toString() {
     return (StringBuffer('BillRow(')
           ..write('id: $id, ')
+          ..write('userId: $userId, ')
           ..write('nama: $nama, ')
           ..write('nominal: $nominal, ')
           ..write('jatuhTempo: $jatuhTempo, ')
@@ -1473,6 +1593,7 @@ class BillRow extends DataClass implements Insertable<BillRow> {
   @override
   int get hashCode => Object.hash(
     id,
+    userId,
     nama,
     nominal,
     jatuhTempo,
@@ -1486,6 +1607,7 @@ class BillRow extends DataClass implements Insertable<BillRow> {
       identical(this, other) ||
       (other is BillRow &&
           other.id == this.id &&
+          other.userId == this.userId &&
           other.nama == this.nama &&
           other.nominal == this.nominal &&
           other.jatuhTempo == this.jatuhTempo &&
@@ -1497,6 +1619,7 @@ class BillRow extends DataClass implements Insertable<BillRow> {
 
 class BillsCompanion extends UpdateCompanion<BillRow> {
   final Value<int> id;
+  final Value<int> userId;
   final Value<String> nama;
   final Value<int> nominal;
   final Value<int> jatuhTempo;
@@ -1506,6 +1629,7 @@ class BillsCompanion extends UpdateCompanion<BillRow> {
   final Value<int> pengingatHari;
   const BillsCompanion({
     this.id = const Value.absent(),
+    this.userId = const Value.absent(),
     this.nama = const Value.absent(),
     this.nominal = const Value.absent(),
     this.jatuhTempo = const Value.absent(),
@@ -1516,6 +1640,7 @@ class BillsCompanion extends UpdateCompanion<BillRow> {
   });
   BillsCompanion.insert({
     this.id = const Value.absent(),
+    this.userId = const Value.absent(),
     required String nama,
     required int nominal,
     required int jatuhTempo,
@@ -1528,6 +1653,7 @@ class BillsCompanion extends UpdateCompanion<BillRow> {
        jatuhTempo = Value(jatuhTempo);
   static Insertable<BillRow> custom({
     Expression<int>? id,
+    Expression<int>? userId,
     Expression<String>? nama,
     Expression<int>? nominal,
     Expression<int>? jatuhTempo,
@@ -1538,6 +1664,7 @@ class BillsCompanion extends UpdateCompanion<BillRow> {
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
+      if (userId != null) 'user_id': userId,
       if (nama != null) 'nama': nama,
       if (nominal != null) 'nominal': nominal,
       if (jatuhTempo != null) 'jatuh_tempo': jatuhTempo,
@@ -1550,6 +1677,7 @@ class BillsCompanion extends UpdateCompanion<BillRow> {
 
   BillsCompanion copyWith({
     Value<int>? id,
+    Value<int>? userId,
     Value<String>? nama,
     Value<int>? nominal,
     Value<int>? jatuhTempo,
@@ -1560,6 +1688,7 @@ class BillsCompanion extends UpdateCompanion<BillRow> {
   }) {
     return BillsCompanion(
       id: id ?? this.id,
+      userId: userId ?? this.userId,
       nama: nama ?? this.nama,
       nominal: nominal ?? this.nominal,
       jatuhTempo: jatuhTempo ?? this.jatuhTempo,
@@ -1575,6 +1704,9 @@ class BillsCompanion extends UpdateCompanion<BillRow> {
     final map = <String, Expression>{};
     if (id.present) {
       map['id'] = Variable<int>(id.value);
+    }
+    if (userId.present) {
+      map['user_id'] = Variable<int>(userId.value);
     }
     if (nama.present) {
       map['nama'] = Variable<String>(nama.value);
@@ -1604,6 +1736,7 @@ class BillsCompanion extends UpdateCompanion<BillRow> {
   String toString() {
     return (StringBuffer('BillsCompanion(')
           ..write('id: $id, ')
+          ..write('userId: $userId, ')
           ..write('nama: $nama, ')
           ..write('nominal: $nominal, ')
           ..write('jatuhTempo: $jatuhTempo, ')
@@ -1852,6 +1985,7 @@ typedef $$UsersTableProcessedTableManager =
     >;
 typedef $$ExpensesTableCreateCompanionBuilder = ExpensesCompanion Function({
   Value<int> id,
+  Value<int> userId,
   required int tanggal,
   required int nominal,
   required String kategori,
@@ -1860,6 +1994,7 @@ typedef $$ExpensesTableCreateCompanionBuilder = ExpensesCompanion Function({
 });
 typedef $$ExpensesTableUpdateCompanionBuilder = ExpensesCompanion Function({
   Value<int> id,
+  Value<int> userId,
   Value<int> tanggal,
   Value<int> nominal,
   Value<String> kategori,
@@ -1878,6 +2013,11 @@ class $$ExpensesTableFilterComposer
   });
   ColumnFilters<int> get id => $composableBuilder(
     column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get userId => $composableBuilder(
+    column: $table.userId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -1921,6 +2061,11 @@ class $$ExpensesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get tanggal => $composableBuilder(
     column: $table.tanggal,
     builder: (column) => ColumnOrderings(column),
@@ -1958,6 +2103,9 @@ class $$ExpensesTableAnnotationComposer
   });
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get userId =>
+      $composableBuilder(column: $table.userId, builder: (column) => column);
 
   GeneratedColumn<int> get tanggal =>
       $composableBuilder(column: $table.tanggal, builder: (column) => column);
@@ -2009,6 +2157,7 @@ class $$ExpensesTableTableManager
           updateCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
+                Value<int> userId = const Value.absent(),
                 Value<int> tanggal = const Value.absent(),
                 Value<int> nominal = const Value.absent(),
                 Value<String> kategori = const Value.absent(),
@@ -2016,6 +2165,7 @@ class $$ExpensesTableTableManager
                 Value<DateTime> dibuatPada = const Value.absent(),
               }) => ExpensesCompanion(
                 id: id,
+                userId: userId,
                 tanggal: tanggal,
                 nominal: nominal,
                 kategori: kategori,
@@ -2025,6 +2175,7 @@ class $$ExpensesTableTableManager
           createCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
+                Value<int> userId = const Value.absent(),
                 required int tanggal,
                 required int nominal,
                 required String kategori,
@@ -2032,6 +2183,7 @@ class $$ExpensesTableTableManager
                 required DateTime dibuatPada,
               }) => ExpensesCompanion.insert(
                 id: id,
+                userId: userId,
                 tanggal: tanggal,
                 nominal: nominal,
                 kategori: kategori,
@@ -2071,12 +2223,14 @@ typedef $$ExpensesTableProcessedTableManager =
     >;
 typedef $$FixedCostsTableCreateCompanionBuilder = FixedCostsCompanion Function({
   Value<int> id,
+  Value<int> userId,
   required String nama,
   required String jenis,
   required int nominal,
 });
 typedef $$FixedCostsTableUpdateCompanionBuilder = FixedCostsCompanion Function({
   Value<int> id,
+  Value<int> userId,
   Value<String> nama,
   Value<String> jenis,
   Value<int> nominal,
@@ -2093,6 +2247,11 @@ class $$FixedCostsTableFilterComposer
   });
   ColumnFilters<int> get id => $composableBuilder(
     column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get userId => $composableBuilder(
+    column: $table.userId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2126,6 +2285,11 @@ class $$FixedCostsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get nama => $composableBuilder(
     column: $table.nama,
     builder: (column) => ColumnOrderings(column),
@@ -2153,6 +2317,9 @@ class $$FixedCostsTableAnnotationComposer
   });
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get userId =>
+      $composableBuilder(column: $table.userId, builder: (column) => column);
 
   GeneratedColumn<String> get nama =>
       $composableBuilder(column: $table.nama, builder: (column) => column);
@@ -2196,11 +2363,13 @@ class $$FixedCostsTableTableManager
           updateCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
+                Value<int> userId = const Value.absent(),
                 Value<String> nama = const Value.absent(),
                 Value<String> jenis = const Value.absent(),
                 Value<int> nominal = const Value.absent(),
               }) => FixedCostsCompanion(
                 id: id,
+                userId: userId,
                 nama: nama,
                 jenis: jenis,
                 nominal: nominal,
@@ -2208,11 +2377,13 @@ class $$FixedCostsTableTableManager
           createCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
+                Value<int> userId = const Value.absent(),
                 required String nama,
                 required String jenis,
                 required int nominal,
               }) => FixedCostsCompanion.insert(
                 id: id,
+                userId: userId,
                 nama: nama,
                 jenis: jenis,
                 nominal: nominal,
@@ -2253,6 +2424,7 @@ typedef $$FixedCostsTableProcessedTableManager =
     >;
 typedef $$BillsTableCreateCompanionBuilder = BillsCompanion Function({
   Value<int> id,
+  Value<int> userId,
   required String nama,
   required int nominal,
   required int jatuhTempo,
@@ -2263,6 +2435,7 @@ typedef $$BillsTableCreateCompanionBuilder = BillsCompanion Function({
 });
 typedef $$BillsTableUpdateCompanionBuilder = BillsCompanion Function({
   Value<int> id,
+  Value<int> userId,
   Value<String> nama,
   Value<int> nominal,
   Value<int> jatuhTempo,
@@ -2282,6 +2455,11 @@ class $$BillsTableFilterComposer extends Composer<_$AppDatabase, $BillsTable> {
   });
   ColumnFilters<int> get id => $composableBuilder(
     column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get userId => $composableBuilder(
+    column: $table.userId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2335,6 +2513,11 @@ class $$BillsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get nama => $composableBuilder(
     column: $table.nama,
     builder: (column) => ColumnOrderings(column),
@@ -2382,6 +2565,9 @@ class $$BillsTableAnnotationComposer
   });
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get userId =>
+      $composableBuilder(column: $table.userId, builder: (column) => column);
 
   GeneratedColumn<String> get nama =>
       $composableBuilder(column: $table.nama, builder: (column) => column);
@@ -2442,6 +2628,7 @@ class $$BillsTableTableManager
           updateCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
+                Value<int> userId = const Value.absent(),
                 Value<String> nama = const Value.absent(),
                 Value<int> nominal = const Value.absent(),
                 Value<int> jatuhTempo = const Value.absent(),
@@ -2451,6 +2638,7 @@ class $$BillsTableTableManager
                 Value<int> pengingatHari = const Value.absent(),
               }) => BillsCompanion(
                 id: id,
+                userId: userId,
                 nama: nama,
                 nominal: nominal,
                 jatuhTempo: jatuhTempo,
@@ -2462,6 +2650,7 @@ class $$BillsTableTableManager
           createCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
+                Value<int> userId = const Value.absent(),
                 required String nama,
                 required int nominal,
                 required int jatuhTempo,
@@ -2471,6 +2660,7 @@ class $$BillsTableTableManager
                 Value<int> pengingatHari = const Value.absent(),
               }) => BillsCompanion.insert(
                 id: id,
+                userId: userId,
                 nama: nama,
                 nominal: nominal,
                 jatuhTempo: jatuhTempo,

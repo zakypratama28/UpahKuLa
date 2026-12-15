@@ -7,6 +7,7 @@ import 'app/app.dart';
 import 'app/app_providers.dart';
 import 'app/router.dart';
 import 'app/theme/app_colors.dart';
+import 'core/session/session_manager.dart';
 import 'data/db/app_database.dart';
 import 'data/notifications/notification_service.dart';
 import 'data/repositories/bill_repository.dart';
@@ -23,17 +24,20 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final preferences = await SharedPreferences.getInstance();
   final database = AppDatabase();
+  await _migratePerAccountStorage(preferences, database);
+  final session = SessionManager.instance;
   final now = DateTime.now;
-  final settings = LocalSettingsRepository(preferences, database);
+  final settings = LocalSettingsRepository(preferences, database, session);
   final authRepository = LocalAuthRepository(
     database: database,
     preferences: preferences,
   );
-  final expenseRepository = DriftExpenseRepository(database);
-  final billRepository = DriftBillRepository(database);
+  final expenseRepository = DriftExpenseRepository(database, session);
+  final billRepository = DriftBillRepository(database, session);
   final localData = DriftLocalDataRepository(
     database: database,
     settings: settings,
+    session: session,
   );
   final notifications = NotificationService();
   final notificationRepository = InMemoryNotificationRepository(now: now());
@@ -75,4 +79,20 @@ Future<void> main() async {
       child: UpahKuApp(router: router),
     ),
   );
+}
+
+/// Versi lama menyimpan data tanpa pemilik akun. Pindahkan sekali ke user
+/// pertama agar akun lama tetap utuh dan akun baru mulai kosong.
+Future<void> _migratePerAccountStorage(
+  SharedPreferences preferences,
+  AppDatabase database,
+) async {
+  const flagKey = 'migrasi_per_akun_v1';
+  if (preferences.getBool(flagKey) ?? false) return;
+  final ownerId = await database.oldestUserId();
+  if (ownerId != null) {
+    await database.assignUnassignedDataToUser(ownerId);
+    await LocalSettingsRepository.migrateLegacyProfile(preferences, ownerId);
+  }
+  await preferences.setBool(flagKey, true);
 }

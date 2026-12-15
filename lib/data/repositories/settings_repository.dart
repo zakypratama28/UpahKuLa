@@ -1,6 +1,7 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/params/app_params.dart';
+import '../../core/session/session_manager.dart';
 import '../../domain/models/fixed_cost.dart';
 import '../../domain/models/pay_profile.dart';
 import '../db/app_database.dart';
@@ -46,7 +47,7 @@ abstract interface class SettingsRepository {
 }
 
 class LocalSettingsRepository implements SettingsRepository {
-  LocalSettingsRepository(this._preferences, this._database);
+  LocalSettingsRepository(this._preferences, this._database, this._session);
 
   static const _onboardingKey = 'onboarding_selesai';
   static const _salaryKey = 'gaji_bulanan';
@@ -62,22 +63,49 @@ class LocalSettingsRepository implements SettingsRepository {
 
   final SharedPreferences _preferences;
   final AppDatabase _database;
+  final SessionManager _session;
+
+  int? get _userId => _session.currentUserId;
+
+  String? _scopedKey(String base) {
+    final id = _userId;
+    return id == null ? null : '${base}_$id';
+  }
+
+  int? _getScopedInt(String base) {
+    final key = _scopedKey(base);
+    return key == null ? null : _preferences.getInt(key);
+  }
+
+  Future<void> _setScopedInt(String base, int value) async {
+    final key = _scopedKey(base);
+    if (key == null) throw StateError('Belum ada pengguna aktif.');
+    await _preferences.setInt(key, value);
+  }
+
+  Future<void> _removeScoped(String base) async {
+    final key = _scopedKey(base);
+    if (key != null) await _preferences.remove(key);
+  }
 
   @override
   bool get onboardingDone => _preferences.getBool(_onboardingKey) ?? false;
 
   @override
   PayProfile? get payProfile {
-    final salary = _preferences.getInt(_salaryKey) ?? 0;
-    final payday = _preferences.getInt(_paydayKey) ?? 0;
+    if (_userId == null) return null;
+    final salary = _getScopedInt(_salaryKey) ?? 0;
+    final payday = _getScopedInt(_paydayKey) ?? 0;
     final savingsPercent =
-        (_preferences.getInt(_savingsKey) ?? AppParams.defaultSavingsPercent)
-            .clamp(0, 100);
-    final patternIndex = _preferences.getInt(_patternKey) ?? 0;
+        (_getScopedInt(_savingsKey) ?? AppParams.defaultSavingsPercent).clamp(
+          0,
+          100,
+        );
+    final patternIndex = _getScopedInt(_patternKey) ?? 0;
     final pattern = patternIndex >= 0 && patternIndex < PayPattern.values.length
         ? PayPattern.values[patternIndex]
         : PayPattern.monthly;
-    final secondPayday = _preferences.getInt(_secondPaydayKey) ?? 15;
+    final secondPayday = _getScopedInt(_secondPaydayKey) ?? 15;
     if (salary <= 0) return null;
     final validPayday = switch (pattern) {
       PayPattern.weekly => payday >= 1 && payday <= 7,
@@ -117,31 +145,38 @@ class LocalSettingsRepository implements SettingsRepository {
         'Tanggal tidak valid',
       );
     }
-    await _preferences.setInt(_salaryKey, profile.salary);
-    await _preferences.setInt(_paydayKey, profile.payday);
-    await _preferences.setInt(_savingsKey, profile.savingsPercent);
-    await _preferences.setInt(_patternKey, profile.pattern.index);
-    await _preferences.setInt(_secondPaydayKey, profile.secondPayday);
+    await _setScopedInt(_salaryKey, profile.salary);
+    await _setScopedInt(_paydayKey, profile.payday);
+    await _setScopedInt(_savingsKey, profile.savingsPercent);
+    await _setScopedInt(_patternKey, profile.pattern.index);
+    await _setScopedInt(_secondPaydayKey, profile.secondPayday);
   }
 
   @override
   Stream<List<FixedCost>> watchFixedCosts() {
-    return _database.watchFixedCosts().map(
-      (rows) => rows
+    return _session.watchForUser(
+      (userId) => _database
+          .watchFixedCostsForUser(userId)
           .map(
-            (row) => FixedCost(
-              id: row.id,
-              name: row.nama,
-              type: row.jenis,
-              amount: row.nominal,
-            ),
-          )
-          .toList(growable: false),
+            (rows) => rows
+                .map(
+                  (row) => FixedCost(
+                    id: row.id,
+                    name: row.nama,
+                    type: row.jenis,
+                    amount: row.nominal,
+                  ),
+                )
+                .toList(growable: false),
+          ),
+      const <FixedCost>[],
     );
   }
 
   @override
-  Future<void> saveFixedCosts(List<FixedCost> costs) {
+  Future<void> saveFixedCosts(List<FixedCost> costs) async {
+    final userId = _userId;
+    if (userId == null) return;
     final rows = costs
         .where((cost) => cost.amount > 0)
         .map(
@@ -152,7 +187,7 @@ class LocalSettingsRepository implements SettingsRepository {
           ),
         )
         .toList(growable: false);
-    return _database.replaceFixedCosts(rows);
+    await _database.replaceFixedCostsForUser(userId, rows);
   }
 
   @override
@@ -169,11 +204,6 @@ class LocalSettingsRepository implements SettingsRepository {
   }
 
   @override
-  Future<void> setBillRemindersEnabled(bool value) async {
-    await _preferences.setBool(_billRemindersKey, value);
-  }
-
-  @override
   bool get warningEnabled => _preferences.getBool(_warningKey) ?? true;
 
   @override
@@ -183,6 +213,11 @@ class LocalSettingsRepository implements SettingsRepository {
   @override
   bool get notificationPermissionAsked =>
       _preferences.getBool(_permissionAskedKey) ?? false;
+
+  @override
+  Future<void> setBillRemindersEnabled(bool value) async {
+    await _preferences.setBool(_billRemindersKey, value);
+  }
 
   @override
   Future<void> setWarningEnabled(bool value) async {
@@ -201,15 +236,44 @@ class LocalSettingsRepository implements SettingsRepository {
 
   @override
   Future<void> clearPayProfile() async {
-    await _preferences.remove(_salaryKey);
-    await _preferences.remove(_paydayKey);
-    await _preferences.remove(_savingsKey);
-    await _preferences.remove(_patternKey);
-    await _preferences.remove(_secondPaydayKey);
+    await _removeScoped(_salaryKey);
+    await _removeScoped(_paydayKey);
+    await _removeScoped(_savingsKey);
+    await _removeScoped(_patternKey);
+    await _removeScoped(_secondPaydayKey);
   }
 
   @override
   Future<void> clearAll() async {
     await _preferences.clear();
+  }
+
+  /// Pindahkan kunci profil lama (tanpa userId) ke milik user pertama.
+  static Future<void> migrateLegacyProfile(
+    SharedPreferences preferences,
+    int userId,
+  ) async {
+    await _copyInt(preferences, _salaryKey, '${_salaryKey}_$userId');
+    await _copyInt(preferences, _paydayKey, '${_paydayKey}_$userId');
+    await _copyInt(preferences, _savingsKey, '${_savingsKey}_$userId');
+    await _copyInt(preferences, _patternKey, '${_patternKey}_$userId');
+    await _copyInt(
+      preferences,
+      _secondPaydayKey,
+      '${_secondPaydayKey}_$userId',
+    );
+  }
+
+  static Future<void> _copyInt(
+    SharedPreferences preferences,
+    String legacyKey,
+    String scopedKey,
+  ) async {
+    final value = preferences.getInt(legacyKey);
+    if (value == null) return;
+    if (!preferences.containsKey(scopedKey)) {
+      await preferences.setInt(scopedKey, value);
+    }
+    await preferences.remove(legacyKey);
   }
 }

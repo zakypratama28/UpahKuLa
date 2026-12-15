@@ -1,12 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../../../core/params/app_params.dart';
+import '../../../core/session/session_manager.dart';
 import '../../../data/repositories/settings_repository.dart';
 import '../../../domain/builders/user_profile_builder.dart';
 import '../../../domain/calculators/budget_plan.dart';
 import '../../../domain/calculators/safe_daily_amount.dart';
 import '../../../domain/models/fixed_cost.dart';
 import '../../../domain/models/pay_profile.dart';
+import '../../../domain/models/user.dart';
 
 class SetupState {
   const SetupState({
@@ -100,11 +104,13 @@ class SetupState {
 class SetupViewModel extends ChangeNotifier {
   SetupViewModel(this._settings, this._now) {
     _state = _recalculate(const SetupState());
+    _sessionSub = SessionManager.instance.changes.listen((_) => reset());
   }
 
   final SettingsRepository _settings;
   final DateTime Function() _now;
   late SetupState _state;
+  StreamSubscription<User?>? _sessionSub;
 
   SetupState get state => _state;
 
@@ -262,5 +268,11 @@ class SetupViewModel extends ChangeNotifier {
       );
       return false;
     }
+  }
+
+  @override
+  void dispose() {
+    _sessionSub?.cancel();
+    super.dispose();
   }
 }

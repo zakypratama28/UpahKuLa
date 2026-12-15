@@ -1,19 +1,26 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
+import '../../../core/session/session_manager.dart';
 import '../../../data/repositories/local_data_repository.dart';
 import '../../../data/repositories/settings_repository.dart';
 import '../../../domain/calculators/pay_cycle.dart';
 import '../../../domain/models/fixed_cost.dart';
 import '../../../domain/models/pay_profile.dart';
+import '../../../domain/models/user.dart';
 
 /// ViewModel untuk profil gaji, biaya tetap, dan status sesi.
 /// Tidak mengimpor widget agar bisa diuji tanpa Flutter UI.
 class ProfileViewModel extends ChangeNotifier {
-  ProfileViewModel(this._settings, this._localData, this._now);
+  ProfileViewModel(this._settings, this._localData, this._now) {
+    _sessionSub = SessionManager.instance.changes.listen((_) => reload());
+  }
 
   final SettingsRepository _settings;
   final LocalDataRepository _localData;
   final DateTime Function() _now;
+  StreamSubscription<User?>? _sessionSub;
 
   List<FixedCost> _fixedCosts = const [];
   bool _isClearing = false;
@@ -74,5 +81,11 @@ class ProfileViewModel extends ChangeNotifier {
     await _localData.resetDevice();
     _fixedCosts = const [];
     notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _sessionSub?.cancel();
+    super.dispose();
   }
 }

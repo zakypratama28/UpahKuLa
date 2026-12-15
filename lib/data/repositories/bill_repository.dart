@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../../core/date/calendar.dart';
+import '../../core/session/session_manager.dart';
 import '../../domain/models/bill.dart';
 import '../db/app_database.dart';
 
@@ -13,36 +14,43 @@ abstract interface class BillRepository {
 }
 
 class DriftBillRepository implements BillRepository {
-  DriftBillRepository(this._database);
+  DriftBillRepository(this._database, this._session);
 
   final AppDatabase _database;
+  final SessionManager _session;
 
-  @override
-  Stream<List<Bill>> watchAll() {
-    return _database.watchAllBills().map(
-      (rows) => rows
-          .map(
-            (row) => Bill(
-              id: row.id,
-              name: row.nama,
-              amount: row.nominal,
-              dueDate: fromDateKey(row.jatuhTempo),
-              monthlyRecurring: row.ulangBulanan,
-              paid: row.lunas,
-              paidDate: row.tanggalLunas == null
-                  ? null
-                  : fromDateKey(row.tanggalLunas!),
-              reminderDays: row.pengingatHari,
-            ),
-          )
-          .toList(growable: false),
+  Bill _toBill(BillRow row) {
+    return Bill(
+      id: row.id,
+      name: row.nama,
+      amount: row.nominal,
+      dueDate: fromDateKey(row.jatuhTempo),
+      monthlyRecurring: row.ulangBulanan,
+      paid: row.lunas,
+      paidDate: row.tanggalLunas == null
+          ? null
+          : fromDateKey(row.tanggalLunas!),
+      reminderDays: row.pengingatHari,
     );
   }
 
   @override
-  Future<void> add(Bill bill) {
-    return _database.insertBill(
+  Stream<List<Bill>> watchAll() {
+    return _session.watchForUser(
+      (userId) => _database
+          .watchAllBillsForUser(userId)
+          .map((rows) => rows.map(_toBill).toList(growable: false)),
+      const <Bill>[],
+    );
+  }
+
+  @override
+  Future<void> add(Bill bill) async {
+    final userId = _session.currentUserId;
+    if (userId == null) return;
+    await _database.insertBill(
       BillsCompanion.insert(
+        userId: Value(userId),
         nama: bill.name,
         nominal: bill.amount,
         jatuhTempo: toDateKey(bill.dueDate),
@@ -57,11 +65,13 @@ class DriftBillRepository implements BillRepository {
   }
 
   @override
-  Future<void> update(Bill bill) {
+  Future<void> update(Bill bill) async {
     final id = bill.id;
-    if (id == null) return Future<void>.value();
-    return _database.updateBill(
+    final userId = _session.currentUserId;
+    if (id == null || userId == null) return;
+    await _database.updateBill(
       id,
+      userId,
       BillsCompanion(
         nama: Value(bill.name),
         nominal: Value(bill.amount),
@@ -77,12 +87,16 @@ class DriftBillRepository implements BillRepository {
   }
 
   @override
-  Future<void> markPaid(int id, DateTime paidDate) {
-    return _database.markBillPaid(id, toDateKey(paidDate));
+  Future<void> markPaid(int id, DateTime paidDate) async {
+    final userId = _session.currentUserId;
+    if (userId == null) return;
+    await _database.markBillPaid(id, userId, toDateKey(paidDate));
   }
 
   @override
-  Future<void> delete(int id) {
-    return _database.deleteBillById(id);
+  Future<void> delete(int id) async {
+    final userId = _session.currentUserId;
+    if (userId == null) return;
+    await _database.deleteBillById(id, userId);
   }
 }
