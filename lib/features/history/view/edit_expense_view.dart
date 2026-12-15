@@ -9,6 +9,7 @@ import '../../../core/date/calendar.dart';
 import '../../../core/format/rupiah.dart';
 import '../../../core/format/tanggal.dart';
 import '../../../core/params/expense_categories.dart';
+import '../../../core/widgets/category_chip.dart';
 import '../../../core/widgets/labeled_field.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../domain/models/expense.dart';
@@ -290,7 +291,7 @@ class _EditExpenseViewState extends State<EditExpenseView> {
                       runSpacing: AppSpacing.xs,
                       children: ExpenseCategories.all
                           .map((category) {
-                            return _CategoryChip(
+                            return CategoryChip(
                               label: category,
                               selected: _category == category,
                               onTap: () => setState(() => _category = category),
@@ -413,48 +414,6 @@ class _EditExpenseViewState extends State<EditExpenseView> {
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _CategoryChip extends StatelessWidget {
-  const _CategoryChip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      selected: selected,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadii.pill),
-        child: Container(
-          constraints: const BoxConstraints(minHeight: AppSizes.tapTarget),
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: selected ? AppColors.primary : AppColors.surface,
-            borderRadius: BorderRadius.circular(AppRadii.pill),
-            border: Border.all(
-              color: selected ? AppColors.primary : AppColors.borderStrong,
-            ),
-          ),
-          child: Text(
-            label,
-            style: AppTextStyles.chip.copyWith(
-              color: selected ? AppColors.onPrimary : AppColors.textBody,
-            ),
-          ),
         ),
       ),
     );

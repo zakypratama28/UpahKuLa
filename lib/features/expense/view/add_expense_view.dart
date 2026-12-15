@@ -11,6 +11,7 @@ import '../../../core/date/calendar.dart';
 import '../../../core/format/rupiah.dart';
 import '../../../core/format/tanggal.dart';
 import '../../../core/params/expense_categories.dart';
+import '../../../core/widgets/category_chip.dart';
 import '../../../core/widgets/labeled_field.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../home/viewmodel/home_viewmodel.dart';
@@ -142,85 +143,98 @@ class _AddExpenseViewState extends State<AddExpenseView> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Center(
-                            child: Column(
-                              children: [
-                                Text(
-                                  '1. Nominal',
-                                  style: AppTextStyles.label.copyWith(
-                                    color: AppColors.textMuted,
-                                  ),
-                                ),
-                                const SizedBox(height: AppSpacing.sm),
-                                ConstrainedBox(
-                                  constraints: const BoxConstraints(
-                                    maxWidth: 320,
-                                  ),
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: AppSpacing.sm,
-                                    ),
-                                    decoration: const BoxDecoration(
-                                      border: Border(
-                                        bottom: BorderSide(
-                                          color: AppColors.primary,
-                                          width: AppSizes.stroke,
-                                        ),
-                                      ),
-                                    ),
-                                    child: TextFormField(
-                                      controller: _amountController,
-                                      autofocus: true,
-                                      keyboardType: TextInputType.number,
-                                      textAlign: TextAlign.center,
-                                      style: AppTextStyles.moneyDisplay,
-                                      inputFormatters: const [
-                                        RupiahInputFormatter(),
-                                      ],
-                                      validator: (value) =>
-                                          parseRupiah(value ?? '') <= 0
-                                          ? 'Nominal harus lebih dari 0.'
-                                          : null,
-                                      onChanged: (value) {
-                                        viewModel.updateAmount(
-                                          parseRupiah(value),
-                                        );
-                                      },
-                                      decoration: const InputDecoration(
-                                        hintText: '0',
-                                        prefixText: 'Rp ',
-                                        prefixStyle:
-                                            AppTextStyles.moneyCurrency,
-                                        border: InputBorder.none,
-                                        enabledBorder: InputBorder.none,
-                                        focusedBorder: InputBorder.none,
-                                        filled: false,
-                                        contentPadding: EdgeInsets.zero,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(height: AppSpacing.sm),
-                                if (home != null)
-                                  Text(
-                                    overLimit
-                                        ? 'Melewati batas '
-                                              '${formatRupiah(home.plan.dailyLimit)}'
-                                        : 'Masih di bawah batas '
-                                              '${formatRupiah(home.plan.dailyLimit)}',
-                                    textAlign: TextAlign.center,
-                                    style: AppTextStyles.smallStrong.copyWith(
-                                      color: overLimit
-                                          ? AppColors.danger
-                                          : AppColors.primaryDark,
-                                    ),
-                                  ),
-                              ],
+                          Text(
+                            'Nominal',
+                            style: AppTextStyles.label.copyWith(
+                              color: AppColors.textMuted,
                             ),
                           ),
+                          const SizedBox(height: AppSpacing.xs),
+                          TextFormField(
+                            controller: _amountController,
+                            autofocus: true,
+                            keyboardType: TextInputType.number,
+                            textAlign: TextAlign.start,
+                            style: AppTextStyles.moneyInput,
+                            inputFormatters: const [RupiahInputFormatter()],
+                            validator: (value) => parseRupiah(value ?? '') <= 0
+                                ? 'Nominal harus lebih dari 0.'
+                                : null,
+                            onChanged: (value) {
+                              viewModel.updateAmount(parseRupiah(value));
+                            },
+                            decoration: InputDecoration(
+                              hintText: 'Masukkan nominal',
+                              hintStyle: AppTextStyles.bodyMuted,
+                              prefixText: 'Rp ',
+                              prefixStyle: AppTextStyles.moneyCurrency,
+                              filled: true,
+                              fillColor: AppColors.surface,
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: AppSpacing.md,
+                                vertical: AppSpacing.md,
+                              ),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(
+                                  AppRadii.field,
+                                ),
+                                borderSide: const BorderSide(
+                                  color: AppColors.borderStrong,
+                                ),
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(
+                                  AppRadii.field,
+                                ),
+                                borderSide: const BorderSide(
+                                  color: AppColors.borderStrong,
+                                ),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(
+                                  AppRadii.field,
+                                ),
+                                borderSide: const BorderSide(
+                                  color: AppColors.primary,
+                                  width: AppSizes.focusBorder,
+                                ),
+                              ),
+                              errorBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(
+                                  AppRadii.field,
+                                ),
+                                borderSide: const BorderSide(
+                                  color: AppColors.danger,
+                                ),
+                              ),
+                              focusedErrorBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(
+                                  AppRadii.field,
+                                ),
+                                borderSide: const BorderSide(
+                                  color: AppColors.danger,
+                                  width: AppSizes.focusBorder,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.xs),
+                          if (home != null)
+                            Text(
+                              overLimit
+                                  ? 'Melewati batas '
+                                        '${formatRupiah(home.plan.dailyLimit)}'
+                                  : 'Masih di bawah batas '
+                                        '${formatRupiah(home.plan.dailyLimit)}',
+                              style: AppTextStyles.smallStrong.copyWith(
+                                color: overLimit
+                                    ? AppColors.danger
+                                    : AppColors.primaryDark,
+                              ),
+                            ),
                           const SizedBox(height: AppSpacing.lg),
                           Text(
-                            '2. Kategori',
+                            'Kategori',
                             style: AppTextStyles.label.copyWith(
                               color: AppColors.textMuted,
                             ),
@@ -231,7 +245,7 @@ class _AddExpenseViewState extends State<AddExpenseView> {
                             runSpacing: AppSpacing.xs,
                             children: ExpenseCategories.all
                                 .map((category) {
-                                  return _CategoryChip(
+                                  return CategoryChip(
                                     label: category,
                                     selected: state.category == category,
                                     onTap: () {
@@ -346,7 +360,7 @@ class _AddExpenseViewState extends State<AddExpenseView> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         PrimaryButton(
-                          label: '3. Simpan',
+                          label: 'Simpan',
                           isLoading: state.isSaving,
                           onPressed: state.isValid ? _save : null,
                         ),
@@ -374,48 +388,6 @@ class _AddExpenseViewState extends State<AddExpenseView> {
           ),
         );
       },
-    );
-  }
-}
-
-class _CategoryChip extends StatelessWidget {
-  const _CategoryChip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      selected: selected,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadii.pill),
-        child: Container(
-          constraints: const BoxConstraints(minHeight: AppSizes.tapTarget),
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: selected ? AppColors.primary : AppColors.surface,
-            borderRadius: BorderRadius.circular(AppRadii.pill),
-            border: Border.all(
-              color: selected ? AppColors.primary : AppColors.borderStrong,
-            ),
-          ),
-          child: Text(
-            label,
-            style: AppTextStyles.chip.copyWith(
-              color: selected ? AppColors.onPrimary : AppColors.textBody,
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

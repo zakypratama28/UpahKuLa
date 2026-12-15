@@ -71,4 +71,43 @@ void main() {
     expect(expenses.expenses.single.amount, 1800000);
     expect(expenses.expenses.single.date, DateTime(2026, 11, 25));
   });
+
+  test('tagihan dengan jatuh tempo bulan depan tetap tersimpan', () async {
+    final now = DateTime(2026, 11, 25, 12);
+    final bills = FakeBillRepository();
+    final expenses = FakeExpenseRepository();
+    final settings = FakeSettingsRepository();
+    final settingsViewModel = SettingsViewModel(
+      settings,
+      _FakeLocalData(),
+      _FakeNotificationService(),
+      bills,
+      InMemoryParameterRepository(),
+    );
+    final viewModel = BillViewModel(
+      bills,
+      expenses,
+      settingsViewModel,
+      () => now,
+    );
+    addTearDown(viewModel.dispose);
+    addTearDown(settingsViewModel.dispose);
+    await pumpEventQueue();
+
+    final saved = await viewModel.add(
+      Bill(
+        name: 'Internet',
+        amount: 100000,
+        dueDate: DateTime(2026, 12, 17),
+        monthlyRecurring: true,
+        paid: false,
+      ),
+    );
+    await pumpEventQueue();
+
+    expect(saved, isTrue);
+    expect(bills.bills.single.name, 'Internet');
+    expect(bills.bills.single.dueDate, DateTime(2026, 12, 17));
+    expect(viewModel.bills.single.dueDate, DateTime(2026, 12, 17));
+  });
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:upahku/app/theme/app_theme.dart';
+import 'package:upahku/core/widgets/category_chip.dart';
 import 'package:upahku/domain/models/expense.dart';
 import 'package:upahku/domain/models/fixed_cost.dart';
 import 'package:upahku/domain/models/pay_profile.dart';
@@ -65,6 +66,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Catat pengeluaran'), findsOneWidget);
+    expect(find.text('1. Nominal'), findsNothing);
+    expect(find.text('2. Kategori'), findsNothing);
+    expect(find.text('3. Simpan'), findsNothing);
+    expect(find.text('Nominal'), findsOneWidget);
+    expect(find.text('Kategori'), findsOneWidget);
+    expect(find.text('Masukkan nominal'), findsOneWidget);
+    expect(find.text('0'), findsNothing);
     expect(
       tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
       isNull,
@@ -84,9 +92,37 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
+    expect(find.text('Simpan'), findsOneWidget);
     expect(
       tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
       isNotNull,
     );
+  });
+
+  testWidgets('chip kategori tersusun rapat dan tidak selebar layar', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    // Arrange
+    final harness = await TestHarness.create(now: DateTime(2026, 11, 25, 12));
+    await tester.pumpWidget(
+      testScreen(harness, const AddExpenseView(), theme: AppTheme.light),
+    );
+    await tester.pumpAndSettle();
+
+    // Act: tidak ada aksi, hanya membaca ukuran chip hasil layout.
+
+    // Assert: dua chip pertama muat dalam satu baris dan tidak melebar penuh.
+    final makan = find.widgetWithText(CategoryChip, 'Makan');
+    final transport = find.widgetWithText(CategoryChip, 'Transport');
+    expect(makan, findsOneWidget);
+    expect(transport, findsOneWidget);
+    expect(tester.getSize(makan).width, lessThan(200));
+    expect(tester.getTopLeft(makan).dy, tester.getTopLeft(transport).dy);
+    expect(tester.takeException(), isNull);
   });
 }

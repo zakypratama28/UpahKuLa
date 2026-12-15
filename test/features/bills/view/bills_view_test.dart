@@ -47,7 +47,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('November 2026'), findsOneWidget);
+    expect(find.text('1 tagihan'), findsOneWidget);
     expect(find.text('1 terlewat'), findsOneWidget);
     expect(find.text('Paket internet'), findsOneWidget);
 
@@ -122,6 +122,53 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('airlis'), findsOneWidget);
     expect(find.text('1 lunas'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('tagihan bulan depan dan bulan lalu tetap tampil di daftar', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    // Arrange: bulan ini November 2026, dengan tagihan Desember dan Oktober.
+    final now = DateTime(2026, 11, 25, 12);
+    final bills = FakeBillRepository(
+      initialBills: [
+        Bill(
+          id: 1,
+          name: 'Internet',
+          amount: 100000,
+          dueDate: DateTime(2026, 12, 17),
+          monthlyRecurring: true,
+          paid: false,
+        ),
+        Bill(
+          id: 2,
+          name: 'Listrik',
+          amount: 185000,
+          dueDate: DateTime(2026, 10, 20),
+          monthlyRecurring: true,
+          paid: false,
+        ),
+      ],
+    );
+    final harness = await TestHarness.create(now: now, bills: bills);
+
+    // Act
+    await tester.pumpWidget(
+      testScreen(harness, const BillsView(), theme: AppTheme.light),
+    );
+    await tester.pumpAndSettle();
+
+    // Assert: kedua tagihan lintas bulan tampil dan ikut dihitung.
+    expect(find.text('2 tagihan'), findsOneWidget);
+    expect(find.text('Internet'), findsOneWidget);
+    expect(find.text('Listrik'), findsOneWidget);
+    expect(find.text('Rp285.000'), findsOneWidget);
+    expect(find.text('1 terlewat'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

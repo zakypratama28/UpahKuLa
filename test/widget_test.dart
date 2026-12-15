@@ -52,7 +52,7 @@ void main() {
     expect(find.text('Akun'), findsOneWidget);
     await tester.tap(find.text('Tagihan'));
     await tester.pumpAndSettle();
-    expect(find.text('November 2026'), findsOneWidget);
+    expect(find.text('0 tagihan'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

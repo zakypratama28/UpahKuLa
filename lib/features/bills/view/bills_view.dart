@@ -37,19 +37,10 @@ class _BillsViewState extends State<BillsView> {
         }
         final items = viewModel.bills;
         final today = viewModel.today;
-        final monthBills = items
-            .where(
-              (bill) =>
-                  bill.dueDate.year == today.year &&
-                  bill.dueDate.month == today.month,
-            )
-            .toList(growable: false);
-        final unpaid =
-            monthBills.where((bill) => !bill.paid).toList(growable: false)
-              ..sort((a, b) => a.dueDate.compareTo(b.dueDate));
-        final paid =
-            monthBills.where((bill) => bill.paid).toList(growable: false)
-              ..sort((a, b) => b.dueDate.compareTo(a.dueDate));
+        final unpaid = items.where((bill) => !bill.paid).toList(growable: false)
+          ..sort((a, b) => a.dueDate.compareTo(b.dueDate));
+        final paid = items.where((bill) => bill.paid).toList(growable: false)
+          ..sort((a, b) => b.dueDate.compareTo(a.dueDate));
         final lateCount = unpaid
             .where((bill) => bill.dueDate.isBefore(today))
             .length;
@@ -76,7 +67,10 @@ class _BillsViewState extends State<BillsView> {
                     const Expanded(
                       child: Text('Tagihan', style: AppTextStyles.screenTitle),
                     ),
-                    Text(formatBulanTahun(today), style: AppTextStyles.small),
+                    Text(
+                      '${visible.length} tagihan',
+                      style: AppTextStyles.small,
+                    ),
                   ],
                 ),
                 const SizedBox(height: AppSpacing.md),
