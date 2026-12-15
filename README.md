@@ -169,7 +169,7 @@ flutter test test/domain/calculators/safe_daily_amount_test.dart
 flutter test test/features/auth/view/register_view_test.dart
 ```
 
-Hasil: 99 test lulus (67 unit test dan 32 widget test). Cakupan baris untuk
+Hasil: 101 test lulus (67 unit test dan 34 widget test). Cakupan baris untuk
 logika yang diuji: `safe_daily_amount.dart` 100%, `budget_plan.dart` 100%,
 `pay_cycle.dart` 95%, dan `register_view.dart` 98%.
 

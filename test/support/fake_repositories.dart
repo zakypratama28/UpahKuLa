@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:upahku/data/repositories/auth_repository.dart';
 import 'package:upahku/data/repositories/bill_repository.dart';
 import 'package:upahku/data/repositories/expense_repository.dart';
@@ -155,19 +157,29 @@ class FakeBillRepository implements BillRepository {
     : bills = List<Bill>.of(initialBills);
 
   final List<Bill> bills;
+  final _changes = StreamController<List<Bill>>.broadcast();
+
+  void _emit() => _changes.add(List<Bill>.of(bills));
 
   @override
-  Stream<List<Bill>> watchAll() => Stream<List<Bill>>.value(List.of(bills));
+  Stream<List<Bill>> watchAll() async* {
+    yield List<Bill>.of(bills);
+    yield* _changes.stream;
+  }
 
   @override
   Future<void> add(Bill bill) async {
     bills.add(bill);
+    _emit();
   }
 
   @override
   Future<void> update(Bill bill) async {
     final index = bills.indexWhere((item) => item.id == bill.id);
-    if (index >= 0) bills[index] = bill;
+    if (index >= 0) {
+      bills[index] = bill;
+      _emit();
+    }
   }
 
   @override
@@ -185,11 +197,13 @@ class FakeBillRepository implements BillRepository {
       paidDate: paidDate,
       reminderDays: bill.reminderDays,
     );
+    _emit();
   }
 
   @override
   Future<void> delete(int id) async {
     bills.removeWhere((bill) => bill.id == id);
+    _emit();
   }
 }
 

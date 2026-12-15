@@ -100,7 +100,7 @@ class _BillsViewState extends State<BillsView> {
                     _BillCard(
                       bill: bill,
                       today: today,
-                      onPaid: () => viewModel.markPaid(bill),
+                      onPaid: () => _markPaid(viewModel, bill),
                       onDelete: () => _delete(viewModel, bill),
                       onRepeat: () => viewModel.repeatNextMonth(bill),
                       onEdit: () {
@@ -116,6 +116,31 @@ class _BillsViewState extends State<BillsView> {
         );
       },
     );
+  }
+
+  Future<void> _markPaid(BillViewModel viewModel, Bill bill) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Tandai tagihan lunas?'),
+        content: Text(
+          '${bill.name} · ${formatRupiah(bill.amount)} akan ditandai lunas '
+          'dan otomatis dicatat sebagai pengeluaran.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Batal'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Ya, tandai lunas'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    await viewModel.markPaid(bill);
   }
 
   Future<void> _delete(BillViewModel viewModel, Bill bill) async {

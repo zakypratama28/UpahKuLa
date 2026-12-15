@@ -57,4 +57,71 @@ void main() {
     expect(find.text('1 lunas'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('tandai lunas meminta konfirmasi sebelum mencatat pengeluaran', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    // Arrange: satu tagihan belum lunas bulan Desember 2026.
+    final now = DateTime(2026, 12, 15, 12);
+    final bills = FakeBillRepository(
+      initialBills: [
+        Bill(
+          id: 1,
+          name: 'airlis',
+          amount: 400000,
+          dueDate: DateTime(2026, 12, 17),
+          monthlyRecurring: true,
+          paid: false,
+        ),
+      ],
+    );
+    final expenses = FakeExpenseRepository();
+    final harness = await TestHarness.create(
+      now: now,
+      bills: bills,
+      expenses: expenses,
+    );
+    await tester.pumpWidget(
+      testScreen(harness, const BillsView(), theme: AppTheme.light),
+    );
+    await tester.pumpAndSettle();
+
+    // Act: tap Tandai lunas, lalu batalkan lewat dialog.
+    await tester.tap(find.text('Tandai lunas'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tandai tagihan lunas?'), findsOneWidget);
+    expect(find.textContaining('airlis · Rp400.000'), findsOneWidget);
+
+    await tester.tap(find.text('Batal'));
+    await tester.pumpAndSettle();
+
+    // Assert: dibatalkan, tagihan belum lunas dan belum ada pengeluaran.
+    expect(find.text('Tandai tagihan lunas?'), findsNothing);
+    expect(bills.bills.single.paid, isFalse);
+    expect(expenses.expenses, isEmpty);
+
+    // Act: tap Tandai lunas lalu konfirmasi.
+    await tester.tap(find.text('Tandai lunas'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ya, tandai lunas'));
+    await tester.pumpAndSettle();
+
+    // Assert: tagihan lunas dan pengeluaran otomatis tercatat.
+    expect(bills.bills.single.paid, isTrue);
+    expect(expenses.expenses, hasLength(1));
+    expect(expenses.expenses.single.amount, 400000);
+    expect(expenses.expenses.single.note, 'airlis');
+    expect(expenses.expenses.single.date, DateTime(2026, 12, 15));
+
+    await tester.tap(find.text('Lunas'));
+    await tester.pumpAndSettle();
+    expect(find.text('airlis'), findsOneWidget);
+    expect(find.text('1 lunas'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }
