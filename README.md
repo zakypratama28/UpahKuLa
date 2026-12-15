@@ -182,20 +182,3 @@ logika yang diuji: `safe_daily_amount.dart` 100%, `budget_plan.dart` 100%,
 Flutter (Dart), `provider` (state management MVVM), `go_router` (navigasi),
 `drift` + `drift_flutter` (SQLite), `shared_preferences`, `fl_chart`,
 `intl`, `url_launcher`, `flutter_local_notifications`, dan `timezone`.
-
----
-
-## 7. Refleksi
-
-Sebelum tugas ini, saya menganggap MVVM hanya soal memindahkan kode dari widget
-ke kelas lain. Saat memigrasikan UpahKu dari Riverpod ke provider, saya baru
-merasakan bedanya: View benar-benar hanya membaca state lewat `Consumer`,
-sementara `ChangeNotifier` memegang alur data. Bagian tersulit adalah memutus
-ketergantungan View pada Repository, terutama di layar tagihan dan riwayat yang
-sebelumnya menghitung dan menyimpan data sendiri. Saya memindahkan operasi itu
-ke ViewModel, lalu memastikan setiap perubahan memanggil `notifyListeners()`.
-Menghubungkan beberapa ViewModel lewat `MultiProvider` dan menjaga router tetap
-mengikuti status login juga butuh beberapa percobaan. Repository membuat Drift
-bisa dipakai tanpa mengubah layar. Saya juga belajar bahwa migrasi besar lebih
-aman dilakukan per fitur, dengan `flutter analyze` dan test setiap tahap.
-Hasilnya, kode lebih mudah dibaca, dirawat, dan diuji.
