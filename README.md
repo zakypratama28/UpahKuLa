@@ -6,6 +6,7 @@ peringatan dini saat uang diperkirakan habis sebelum gajian, dan membantu
 menghindari pinjol ilegal lewat kanal resmi OJK.
 
 Tugas **AFL 2 (Sesi 8): Implementing MVVM Architectural Design Pattern in Flutter**
+dan **AFL 3: Flutter Unit & Widget Testing**
 Mata kuliah Mobile Application Development — Universitas Ciputra Surabaya.
 Penyusun: Fahrurzaky Nur Pratama (NIM 1076012514905)
 
@@ -147,7 +148,34 @@ flutter test
 
 ---
 
-## 5. Teknologi
+## 5. Pengujian (AFL 3 — Unit & Widget Testing)
+
+Fokus pengujian AFL 3 ada pada dua fitur:
+
+| Fitur | Logika yang diuji | Jenis | File test |
+| --- | --- | --- | --- |
+| Daftar akun | Validasi form (nama, email, sandi minimal 8 karakter, konfirmasi sandi, centang persetujuan), indikator kekuatan sandi, serta alur `AuthViewModel.register` (berhasil masuk sesi dan gagal menampilkan pesan) | Unit + widget | `test/features/auth/viewmodel/auth_viewmodel_test.dart`, `test/features/auth/view/register_view_test.dart` |
+| Uang Aman Harian | Rumus `(gaji − biaya tetap − tabungan) ÷ jumlah hari siklus` (contoh Rp74.073), sisa uang aman hari ini, batas belanja, input negatif, dan pratinjau langsung di layar Setup | Unit + widget | `test/domain/calculators/safe_daily_amount_test.dart`, `test/features/setup/view/setup_view_test.dart` |
+
+Setiap test mengikuti pola **Arrange–Act–Assert** yang ditandai komentar di
+dalam kode. Test memakai `flutter_test` (sudah ada di `dev_dependencies`) dan
+fake repository di `test/support/` sehingga tidak membutuhkan database atau
+perangkat.
+
+```bash
+flutter analyze
+flutter test
+flutter test test/domain/calculators/safe_daily_amount_test.dart
+flutter test test/features/auth/view/register_view_test.dart
+```
+
+Hasil: 99 test lulus (67 unit test dan 32 widget test). Cakupan baris untuk
+logika yang diuji: `safe_daily_amount.dart` 100%, `budget_plan.dart` 100%,
+`pay_cycle.dart` 95%, dan `register_view.dart` 98%.
+
+---
+
+## 6. Teknologi
 
 Flutter (Dart), `provider` (state management MVVM), `go_router` (navigasi),
 `drift` + `drift_flutter` (SQLite), `shared_preferences`, `fl_chart`,
@@ -155,7 +183,7 @@ Flutter (Dart), `provider` (state management MVVM), `go_router` (navigasi),
 
 ---
 
-## 6. Refleksi
+## 7. Refleksi
 
 Sebelum tugas ini, saya menganggap MVVM hanya soal memindahkan kode dari widget
 ke kelas lain. Saat memigrasikan UpahKu dari Riverpod ke provider, saya baru

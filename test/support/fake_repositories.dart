@@ -106,9 +106,10 @@ class FakeSettingsRepository implements SettingsRepository {
 }
 
 class FakeAuthRepository implements AuthRepository {
-  FakeAuthRepository({this.currentUserValue});
+  FakeAuthRepository({this.currentUserValue, this.registerError});
 
   User? currentUserValue;
+  final String? registerError;
 
   @override
   Future<User?> currentUser() async => currentUserValue;
@@ -119,6 +120,7 @@ class FakeAuthRepository implements AuthRepository {
     required String email,
     required String password,
   }) async {
+    if (registerError != null) throw StateError(registerError!);
     currentUserValue = User(id: 1, name: name, email: email);
     return currentUserValue!;
   }

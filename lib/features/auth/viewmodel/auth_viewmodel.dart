@@ -51,7 +51,7 @@ class AuthViewModel extends ChangeNotifier {
       notifyListeners();
       return true;
     } catch (e) {
-      _error = e.toString().replaceFirst('StateError: ', '');
+      _error = e.toString().replaceFirst('Bad state: ', '');
       _loading = false;
       notifyListeners();
       return false;
@@ -70,7 +70,7 @@ class AuthViewModel extends ChangeNotifier {
       notifyListeners();
       return true;
     } catch (e) {
-      _error = e.toString().replaceFirst('StateError: ', '');
+      _error = e.toString().replaceFirst('Bad state: ', '');
       _loading = false;
       notifyListeners();
       return false;
@@ -92,7 +92,7 @@ class AuthViewModel extends ChangeNotifier {
       notifyListeners();
       return true;
     } catch (e) {
-      _error = e.toString().replaceFirst('StateError: ', '');
+      _error = e.toString().replaceFirst('Bad state: ', '');
       _loading = false;
       notifyListeners();
       return false;
