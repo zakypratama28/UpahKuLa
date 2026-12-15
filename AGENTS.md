@@ -1,46 +1,9 @@
-> **ATURAN TERBARU (menang atas semua isi di bawah):** proyek ini memakai
-> `provider` + `ChangeNotifier` + `Consumer`. **DILARANG** memakai
-> `flutter_riverpod`/`riverpod`. **Drift TETAP dipakai** sebagai sumber data di
-> balik Repository. Baca `PLAN-AFL2.md` sebelum mengerjakan apa pun.
-
 # UpahKu — Panduan Build (Flutter, Front-End Dulu)
 
 > Gajimu, sampai gajian.
 
 UpahKu adalah aplikasi mobile untuk pekerja bergaji bulanan. Aplikasi menghitung **Uang Aman Harian**, mencatat pengeluaran, mengingatkan tagihan, memberi **peringatan dini** saat uang diperkirakan habis sebelum gajian, dan membantu pengguna **menghindari pinjol ilegal** (cek legalitas OJK, kalkulator biaya, panduan hak saat ditagih).
 
-Dokumen ini ditulis agar bisa dieksekusi **bertahap di OpenCode**. Mulai dari nol, **tampilan (front-end) dulu**, database menyusul di fase berikutnya.
-
-- Mata kuliah: Mobile Application Development (AFL-1), Universitas Ciputra Surabaya
-- Penyusun: Fahrurzaky Nur Pratama (NIM 1076012514905)
-- Desain UI acuan (28 layar, klik antar-layar): https://claude.ai/artifact/JvQgSdxDwjXj6ffuH614QA
-- Proyek lokal: `C:\dev\upahku`
-
----
-
-## 0. Cara memakai README ini di OpenCode
-
-1. Taruh file ini di root proyek (`C:\dev\upahku\README.md`). Salin juga sebagai `AGENTS.md` supaya OpenCode selalu membacanya.
-2. Kerjakan **satu fase per sesi**. Jangan minta semua sekaligus.
-3. Perintah awal tiap fase (ganti nomor fase):
-
-   ```
-   Baca README.md. Kerjakan HANYA Fase 1. Ikuti "Aturan main" dan "Kriteria selesai" fase itu.
-   Setelah selesai jalankan flutter analyze, perbaiki semua error, lalu berhenti dan laporkan ringkas.
-   ```
-4. Setelah tiap fase: `flutter analyze`, lalu `flutter run`, cek di HP, baru lanjut fase berikutnya.
-5. Commit tiap fase selesai (`git commit -m "fase 1: tema dan navigasi"`), supaya mudah dibatalkan kalau salah arah.
-
-### Aturan main untuk agen (wajib)
-
-- Jangan menambah package di luar daftar di bagian 3 tanpa izin.
-- Jangan membuat fitur di luar fase yang diminta.
-- Semua teks tampilan berbahasa Indonesia, mengikuti teks di desain.
-- Jangan menaruh logika bisnis di widget. Hitungan ada di `ViewModel` atau fungsi murni di `domain/`.
-- Semua akses data lewat **interface Repository**. Widget tidak boleh tahu data berasal dari memori atau database.
-- Tombol dan area sentuh minimal 44×44 dp. Kontras teks harus terbaca.
-
----
 
 ## 1. Kebutuhan sistem (requirements)
 
