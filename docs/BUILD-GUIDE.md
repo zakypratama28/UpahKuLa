@@ -8,7 +8,7 @@ Dokumen ini ditulis agar bisa dieksekusi **bertahap di OpenCode**. Mulai dari no
 
 - Mata kuliah: Mobile Application Development (AFL-1), Universitas Ciputra Surabaya
 - Penyusun: Fahrurzaky Nur Pratama (NIM 1076012514905)
-- Desain UI acuan (28 layar, klik antar-layar): https://claude.ai/artifact/JvQgSdxDwjXj6ffuH614QA
+- Desain UI acuan (28 layar, klik antar-layar)
 - Proyek lokal: `C:\dev\upahku`
 
 ---
